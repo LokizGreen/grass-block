@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="google-site-verification" content="m0w6GuXQVHO6K12UIDYWd9YHMNFExsD3KP8YelAmfw8" />
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Grass Blocks</title>
@@ -39,7 +38,7 @@
   #perfText { font-size: 7px; line-height: 1.7; white-space: pre; text-shadow: 1px 1px 0 #000; margin-top: 4px; }
   #coords { position: fixed; bottom: 10px; left: 10px; z-index: 50; font-size: 9px; text-shadow: 2px 2px 0 #000; }
   /* menu upgrade */
-  .screen { background: radial-gradient(ellipse at 28% 50%, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.72)); }
+  .screen { background: radial-gradient(ellipse at 28% 50%, rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.42)); }
   .logo { animation: logoBob 3.2s ease-in-out infinite; text-shadow: 4px 4px 0 #6b4a00, 0 0 28px rgba(255, 220, 90, 0.35); }
   @keyframes logoBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
   .mc-btn { transition: transform 0.12s, background 0.12s; }
@@ -58,6 +57,42 @@
   #footer { position: fixed; right: 10px; bottom: 10px; z-index: 22; font-size: 8px; opacity: 0.8; text-shadow: 2px 2px 0 #000; }
   body.playing #footer { display: none; }
 
+  /* versions and touch controls */
+  #touch { position: fixed; inset: 0; z-index: 45; pointer-events: none; display: none; }
+  body.mobile.playing #touch { display: block; }
+  #joy { position: absolute; left: 18px; bottom: 18px; width: 130px; height: 130px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); border: 3px solid rgba(255, 255, 255, 0.4); pointer-events: auto; touch-action: none; }
+  #joyKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255, 255, 255, 0.5); }
+  .tbtn { position: absolute; width: 70px; height: 70px; border-radius: 12px; background: rgba(0, 0, 0, 0.35); border: 3px solid rgba(255, 255, 255, 0.5); color: #fff; font: 9px "Press Start 2P", "Courier New", monospace; pointer-events: auto; touch-action: none; }
+  #tJump { right: 104px; bottom: 26px; }
+  #tBreak { right: 18px; bottom: 140px; }
+  #tPlace { right: 104px; bottom: 140px; }
+  #tRun { left: 164px; bottom: 56px; }
+  #tBag { right: 18px; top: 150px; width: 60px; height: 60px; }
+  #tMenu { right: 18px; top: 230px; width: 60px; height: 60px; }
+  @media (max-width: 700px) {
+    .logo { font-size: 30px; }
+    .mc-btn { width: 78vw; height: 44px; font-size: 12px; }
+    .mc-input, .mc-range { width: 78vw; }
+    .row { width: 86vw; }
+    .screen { padding-left: 8vw; }
+    #avatar-panel { display: none !important; }
+    #blockCanvas { width: 170px; height: 170px; }
+    .slot { width: 34px; height: 34px; }
+    #hotbar { top: 44px; bottom: auto; gap: 3px; }
+    #bars { top: 96px; bottom: auto; }
+    #footer { display: none; }
+  }
+
+  #screen-mods, #screen-modedit { overflow-y: auto; justify-content: flex-start; padding-top: 24px; }
+  .modlist { width: 340px; max-height: 36vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  .modrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 9px; background: rgba(0, 0, 0, 0.5); padding: 6px 8px; border: 2px solid rgba(255, 255, 255, 0.3); }
+  .modrow button { font: 8px "Press Start 2P", "Courier New", monospace; background: #6e6e6e; color: #fff; border: 0; padding: 6px; cursor: pointer; }
+  .modcode { width: min(560px, 90vw); height: 30vh; box-sizing: border-box; background: #05080f; color: #9fe39f; font: 12px monospace; border: 3px solid #fff; padding: 10px; resize: vertical; }
+  #modMsg { max-width: 560px; }
+  #chat { position: fixed; left: 50%; bottom: 130px; transform: translateX(-50%); z-index: 50; width: min(560px, 92vw); display: flex; flex-direction: column; gap: 6px; }
+  #chatLog { background: rgba(0, 0, 0, 0.6); padding: 8px; font-size: 9px; line-height: 1.7; min-height: 30px; }
+  #chatLog div { margin-bottom: 4px; text-shadow: 1px 1px 0 #000; }
+  #chat .mc-input { width: 100%; }
   #blockCanvas { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 260px; height: 260px; z-index: 25; pointer-events: none; }
   body.playing #blockCanvas { display: none; }
   #fps { position: fixed; top: 10px; right: 10px; z-index: 50; font-size: 10px; text-shadow: 2px 2px 0 #000; }
@@ -90,11 +125,21 @@
 </head>
 <body>
   <div id="menu">
-    <div id="screen-main" class="screen">
+    <div id="screen-platform" class="screen">
+      <h2 class="title-bar">CHOOSE YOUR VERSION</h2>
+      <button class="mc-btn" data-platform="mobile">MOBILE</button>
+      <p class="mc-text">Lite and fast, with touch controls.</p>
+      <button class="mc-btn" data-platform="pc">PC</button>
+      <p class="mc-text">Best graphics, with graphics and world packs.</p>
+      <button class="mc-btn" data-platform="controller">CONTROLLER</button>
+      <p class="mc-text">Same as PC, with gamepad support.</p>
+    </div>
+    <div id="screen-main" class="screen hidden">
       <h1 class="logo">GRASS<br>BLOCKS</h1>
       <p class="tag">NOW WITH MULTIPLAYER!</p>
       <button class="mc-btn" data-go="world">SINGLEPLAYER</button>
       <button class="mc-btn" data-go="multi">MULTIPLAYER</button>
+      <button class="mc-btn" data-go="mods">MODS</button>
       <button class="mc-btn" data-go="options">OPTIONS</button>
     </div>
     <div id="screen-world" class="screen hidden">
@@ -125,6 +170,24 @@
       <p class="mc-text">The dragon is defeated. Thanks for playing Grass Blocks.</p>
       <button class="mc-btn" id="creditsBack">BACK TO TITLE</button>
     </div>
+    <div id="screen-mods" class="screen hidden">
+      <h2 class="title-bar">MODS</h2>
+      <div id="modList" class="modlist"></div>
+      <button class="mc-btn" id="modNew">NEW MOD</button>
+      <button class="mc-btn" id="modImport">IMPORT .JS FILE</button>
+      <input type="file" id="modFile" accept=".js,.txt" class="hidden">
+      <button class="mc-btn" data-go="main">BACK</button>
+    </div>
+    <div id="screen-modedit" class="screen hidden">
+      <h2 class="title-bar" id="editTitle">MOD EDITOR</h2>
+      <input id="modName" class="mc-input" maxlength="24" placeholder="MOD NAME">
+      <textarea id="modCode" class="modcode" spellcheck="false"></textarea>
+      <button class="mc-btn" id="modSave">SAVE &amp; RELOAD</button>
+      <button class="mc-btn" id="modExport">EXPORT .JS FILE</button>
+      <button class="mc-btn" id="modDelete">DELETE MOD</button>
+      <button class="mc-btn" id="modCancel">BACK</button>
+      <p class="mc-text" id="modMsg"></p>
+    </div>
     <div id="screen-options" class="screen hidden">
       <h2 class="title-bar">SETTINGS</h2>
       <p class="mc-text">MOUSE SENSITIVITY</p>
@@ -148,6 +211,8 @@
       <div class="row"><span>COORDINATES</span><input id="setCoords" type="checkbox"></div>
       <div class="row"><span>MAX FPS</span><select id="setFpsCap"><option>30</option><option selected>60</option><option>120</option><option>144</option><option>210</option><option>240</option></select></div>
       <p class="mc-text" id="refreshInfo">Measuring your screen...</p>
+      <div class="row"><span>GRAPHICS PACK</span><input id="setGfx" type="checkbox" checked></div>
+      <div class="row"><span>WORLD PACK (BIGGER VIEW)</span><input id="setWorld" type="checkbox"></div>
       <button class="mc-btn" id="optBack">DONE</button>
     </div>
   </div>
@@ -169,7 +234,20 @@
   <div id="fps">FPS --</div>
   
   <div id="coords" style="display:none"></div>
-  <div id="footer">GRASS BLOCKS v2</div>
+  <div id="footer">GRASS BLOCKS v3.4</div>
+  <div id="chat" class="hidden">
+    <div id="chatLog"></div>
+    <input id="chatIn" class="mc-input" maxlength="80" placeholder="ASK VERITY... (ENTER)">
+  </div>
+  <div id="touch">
+    <div id="joy"><div id="joyKnob"></div></div>
+    <button class="tbtn" id="tRun">RUN</button>
+    <button class="tbtn" id="tBreak">BREAK</button>
+    <button class="tbtn" id="tPlace">PLACE</button>
+    <button class="tbtn" id="tJump">JUMP</button>
+    <button class="tbtn" id="tBag">BAG</button>
+    <button class="tbtn" id="tMenu">MENU</button>
+  </div>
   <div id="mpstatus" class="hidden"></div>
   <div id="crosshair"></div>
   <div id="bars"><div class="bar health"><div class="fill"></div></div><div class="bar hunger"><div class="fill"></div></div></div>
@@ -494,11 +572,17 @@
       c.width = c.height = 64;
       const ctx = c.getContext('2d');
       const R = (n) => Math.floor(Math.random() * n);
+      const img = ctx.createImageData(64, 64);
       for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
         const k = 0.82 + (((x >> 2) * 7 + (y >> 2) * 13) % 5) * 0.05 + Math.random() * 0.12;
         ctx.fillStyle = `rgb(${Math.round(r * k)}, ${Math.round(g * k)}, ${Math.round(b * k)})`;
-        ctx.fillRect(x, y, 1, 1);
+        const o = (y * 64 + x) * 4;
+        img.data[o] = Math.round(r * k);
+        img.data[o + 1] = Math.round(g * k);
+        img.data[o + 2] = Math.round(b * k);
+        img.data[o + 3] = 255;
       }
+      ctx.putImageData(img, 0, 0);
       if (name === 'wood') {
         for (let x = 0; x < 64; x += 8) { ctx.fillStyle = 'rgba(30, 18, 8, 0.6)'; ctx.fillRect(x + R(3), 0, 2, 64); }
       }
@@ -863,8 +947,10 @@
       if (keys.KeyS) mz -= 1;
       if (keys.KeyD) mx += 1;
       if (keys.KeyA) mx -= 1;
+      mx += touchJoy.x;
+      mz -= touchJoy.y;
       const len = Math.hypot(mx, mz) || 1;
-      const sprint = (keys.ShiftLeft || keys.ShiftRight) && keys.KeyW && stats.hunger > 0;
+      const sprint = (keys.ShiftLeft || keys.ShiftRight) && (keys.KeyW || touchJoy.y < -0.5) && stats.hunger > 0;
       const s = ((sprint ? SPRINT_SPEED : SPEED) * dt) / len;
       const dx = (-Math.sin(yaw) * mz + Math.cos(yaw) * mx) * s;
       const dz = (-Math.cos(yaw) * mz - Math.sin(yaw) * mx) * s;
@@ -950,6 +1036,7 @@
         inventory[dropOf(type)]++;
         if (type === 'leaves' && Math.random() < 0.2) { inventory.apple++; showToast('An apple fell from the tree!'); }
         applyBlock(x, y, z, null);
+        modEvent(modBreak, { type, x, y, z });
         netSend({ t: 'block', x, y, z, type: null });
       } else if (button === 2 && target.hit && getBlock(...target.hit) === 'table') {
         openCrafting(3);
@@ -971,6 +1058,7 @@
           if (item === 'pinkdirt') inventory.dye--;
           inventory[item]--;
           applyBlock(x, y, z, item);
+          modEvent(modPlace, { type: item, x, y, z });
           netSend({ t: 'block', x, y, z, type: item });
           playSound('place');
         }
@@ -1294,7 +1382,7 @@
     function hitPig() {
       pickRay.setFromCamera(new THREE.Vector2(0, 0), camera);
       pickRay.far = REACH;
-      const hit = pickRay.intersectObjects([...pigs.map((p) => p.group), ...zombies.map((z) => z.group), ...(dragon ? [dragon.group] : []), ...blockMeshes()], true)[0];
+      const hit = pickRay.intersectObjects([...pigs.map((p) => p.group), ...zombies.map((z) => z.group), ...(dragon ? [dragon.group] : []), ...monsters.map((m) => m.group), ...blockMeshes()], true)[0];
       if (!hit) return null;
       let obj = hit.object;
       while (obj && !obj.userData.pig) obj = obj.parent;
@@ -1683,6 +1771,7 @@
     let current = 'screen-main', returnTo = 'screen-main';
 
     function show(id) {
+      if (!platform && id === 'screen-main') id = 'screen-platform';
       current = id;
       menu.classList.remove('hidden');
       for (const k in screens) screens[k].classList.toggle('hidden', k !== id);
@@ -1777,6 +1866,7 @@
         else if (go === 'multi') show('screen-multi');
         else if (go === 'options') { returnTo = current; show('screen-options'); }
         else if (go === 'main') show('screen-main');
+        else if (go === 'mods') { renderMods(); show('screen-mods'); }
       };
     });
     document.getElementById('playSurvival').onclick = () => {
@@ -1822,8 +1912,8 @@
     avatarRenderer.setSize(216, 324, false);
     const avatarScene = new THREE.Scene();
     const avatarCam = new THREE.PerspectiveCamera(30, 216 / 324, 0.1, 50);
-    avatarCam.position.set(0, 1.8, 9);
-    avatarCam.lookAt(0, 1.6, 0);
+    avatarCam.position.set(0, 2.0, 7.5);
+    avatarCam.lookAt(0, 1.65, 0);
     avatarScene.add(new THREE.AmbientLight(0xffffff, 0.75));
     const avatarSun = new THREE.DirectionalLight(0xffffff, 0.6);
     avatarSun.position.set(3, 5, 6);
@@ -1838,7 +1928,8 @@
     const faceTex = new THREE.CanvasTexture(faceCanvas);
     faceTex.magFilter = THREE.NearestFilter;
     const skinMat = new THREE.MeshLambertMaterial({ color: 0xe0b48a });
-    const headMats = [skinMat, skinMat, skinMat, skinMat, new THREE.MeshLambertMaterial({ map: faceTex }), skinMat];
+    const hairMat = new THREE.MeshLambertMaterial({ color: 0x4a2f1a });
+    const headMats = [skinMat, skinMat, hairMat, skinMat, new THREE.MeshLambertMaterial({ map: faceTex }), hairMat];
     const steve = new THREE.Group();
     const addPart = (w, h, d, mat, x, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, 0); steve.add(m); };
     addPart(0.45, 1.2, 0.45, pantsMat, -0.25, 0.6);
@@ -1934,6 +2025,471 @@
       }
     }
 
+    // ---------- Versions: Mobile (lite), PC and Controller ----------
+    let platform = null;
+    function applyGfx(on) {
+      renderer.shadowMap.enabled = on;
+      sun.castShadow = on;
+      BLADES = on ? 40 : 20;
+      renderer.setPixelRatio(on ? Math.min(window.devicePixelRatio, 2) : 1);
+      for (const c of chunks.values()) dirty.add(c);
+      scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
+    }
+    function applyWorld(on) {
+      RENDER = on ? 4 : 3;
+      $('setRender').value = RENDER;
+      $('setRenderV').textContent = RENDER;
+    }
+    on('setGfx', 'change', (t) => applyGfx(t.checked));
+    on('setWorld', 'change', (t) => applyWorld(t.checked));
+    function setPlatform(p) {
+      platform = p;
+      try { localStorage.setItem('gb-platform', p); } catch (e) {}
+      const lite = p === 'mobile';
+      document.body.classList.toggle('mobile', lite);
+      document.body.classList.toggle('pad', p === 'controller');
+      RENDER = lite ? 1 : 3;
+      maxZombies = lite ? 3 : 8;
+      fpsCap = lite ? 30 : 60;
+      scene.fog.far = lite ? 90 : 120;
+      applyGfx(!lite);
+      BLADES = lite ? 0 : 40;
+      for (const c of chunks.values()) dirty.add(c);
+      $('setGfx').checked = !lite;
+      $('setWorld').checked = false;
+      $('setRender').value = RENDER;
+      $('setRenderV').textContent = RENDER;
+      $('setBlades').value = BLADES;
+      $('setFpsCap').value = String(fpsCap);
+      show('screen-main');
+    }
+    document.querySelectorAll('[data-platform]').forEach((b) => { b.onclick = () => setPlatform(b.dataset.platform); });
+
+    // ---------- Touch controls (mobile) ----------
+    const touchJoy = { x: 0, y: 0 };
+    let joyId = null, joyOrigin = null, lookId = null, lookLast = null, padFocus = 0;
+    const joyEl = $('joy'), joyKnob = $('joyKnob');
+    joyEl.addEventListener('touchstart', (e) => {
+      const t = e.changedTouches[0];
+      joyId = t.identifier;
+      joyOrigin = { x: t.clientX, y: t.clientY };
+      e.preventDefault();
+    }, { passive: false });
+    joyEl.addEventListener('touchmove', (e) => {
+      for (const t of e.changedTouches) if (t.identifier === joyId) {
+        let dx = (t.clientX - joyOrigin.x) / 50, dy = (t.clientY - joyOrigin.y) / 50;
+        const len = Math.hypot(dx, dy);
+        if (len > 1) { dx /= len; dy /= len; }
+        touchJoy.x = dx;
+        touchJoy.y = dy;
+        joyKnob.style.transform = `translate(${dx * 40}px, ${dy * 40}px)`;
+      }
+      e.preventDefault();
+    }, { passive: false });
+    const joyEnd = (e) => {
+      for (const t of e.changedTouches) if (t.identifier === joyId) {
+        joyId = null;
+        touchJoy.x = 0;
+        touchJoy.y = 0;
+        joyKnob.style.transform = '';
+      }
+    };
+    joyEl.addEventListener('touchend', joyEnd);
+    joyEl.addEventListener('touchcancel', joyEnd);
+    canvas.addEventListener('touchstart', (e) => {
+      if (platform !== 'mobile') return;
+      for (const t of e.changedTouches) if (lookId === null) { lookId = t.identifier; lookLast = { x: t.clientX, y: t.clientY }; }
+      e.preventDefault();
+    }, { passive: false });
+    canvas.addEventListener('touchmove', (e) => {
+      if (platform !== 'mobile') return;
+      for (const t of e.changedTouches) if (t.identifier === lookId) {
+        look((t.clientX - lookLast.x) * 2, (t.clientY - lookLast.y) * 2);
+        lookLast = { x: t.clientX, y: t.clientY };
+      }
+      e.preventDefault();
+    }, { passive: false });
+    canvas.addEventListener('touchend', (e) => {
+      if (platform !== 'mobile') return;
+      for (const t of e.changedTouches) if (t.identifier === lookId) lookId = null;
+      e.preventDefault();
+    }, { passive: false });
+    const holdBtn = (id, down, up) => {
+      const el = $(id);
+      el.addEventListener('touchstart', (e) => { e.preventDefault(); down(); }, { passive: false });
+      el.addEventListener('touchend', (e) => { e.preventDefault(); if (up) up(); }, { passive: false });
+    };
+    holdBtn('tJump', () => { keys.Space = true; }, () => { keys.Space = false; });
+    holdBtn('tRun', () => { keys.ShiftLeft = true; }, () => { keys.ShiftLeft = false; });
+    holdBtn('tBreak', () => act(0));
+    holdBtn('tPlace', () => act(2));
+    holdBtn('tBag', () => openCrafting(2));
+    holdBtn('tMenu', () => pauseGame());
+
+    // ---------- Controller (gamepad) ----------
+    let padBlocked = false;
+    const padPrevState = {};
+    const padEdge = (b, i) => {
+      const now = !!(b[i] && b[i].pressed);
+      const was = !!padPrevState[i];
+      padPrevState[i] = now;
+      return now && !was;
+    };
+    function pollPad(dt) {
+      if (!navigator.getGamepads || padBlocked) return;
+      let pads = [];
+      try { pads = Array.from(navigator.getGamepads()); } catch (err) { padBlocked = true; }
+      const pad = pads.find((p) => p);
+      if (!pad) return;
+      const b = pad.buttons, ax = pad.axes;
+      const dead = (v) => (Math.abs(v) < 0.15 ? 0 : v);
+      const pr = {
+        A: padEdge(b, 0), B: padEdge(b, 1), LB: padEdge(b, 4), RB: padEdge(b, 5), LT: padEdge(b, 6), RT: padEdge(b, 7),
+        Start: padEdge(b, 9), Up: padEdge(b, 12), Down: padEdge(b, 13), Left: padEdge(b, 14), Right: padEdge(b, 15)
+      };
+      if (state === 'ui') { if (pr.B) closeCrafting(); return; }
+      if (state === 'intro') return;
+      if (state !== 'playing') {
+        const btns = Array.from(document.querySelectorAll('.screen:not(.hidden) .mc-btn'));
+        if (btns.length) {
+          if (pr.Up || pr.Down) {
+            padFocus = (padFocus + (pr.Down ? 1 : -1) + btns.length) % btns.length;
+            btns[padFocus % btns.length].focus();
+          }
+          if (pr.A) btns[padFocus % btns.length].click();
+        }
+        return;
+      }
+      touchJoy.x = dead(ax[0]);
+      touchJoy.y = dead(ax[1]);
+      yaw -= dead(ax[2]) * 2.5 * dt;
+      pitch = Math.max(-1.5, Math.min(1.5, pitch - dead(ax[3]) * 2.5 * dt));
+      keys.Space = !!(b[0] && b[0].pressed);
+      keys.ShiftLeft = !!(b[10] && b[10].pressed);
+      if (pr.RB || pr.RT) act(0);
+      if (pr.LB || pr.LT) act(2);
+      if (pr.B) openCrafting(2);
+      if (pr.Left) select(selected - 1);
+      if (pr.Right) select(selected + 1);
+      if (pr.Start) pauseGame();
+    }
+
+    // ---------- Mods: write JavaScript that adds blocks, items and recipes and reacts to the game ----------
+    const modTicks = [], modBreak = [], modPlace = [];
+    const MOD_KEY = 'gb-mods';
+    const loadModList = () => { try { return JSON.parse(localStorage.getItem(MOD_KEY) || '[]'); } catch (e) { return []; } };
+    const saveModList = (list) => { try { localStorage.setItem(MOD_KEY, JSON.stringify(list)); return true; } catch (e) { return false; } };
+
+    // Adds a new block or item while the game is running
+    function registerType(name, rgb, pattern, kind, extra) {
+      if (TYPES[name]) return;
+      TYPES[name] = rgb;
+      NEW.push([name, rgb, pattern, kind, extra]);
+      materials[name] = new THREE.MeshLambertMaterial({ map: makeTexture(rgb, name) });
+      const icon = document.createElement('canvas');
+      icon.width = icon.height = 64;
+      icon.getContext('2d').drawImage(materials[name].map.image, 0, 0);
+      icons[name] = icon.toDataURL();
+      ITEMS.push(name);
+      inventory[name] = 0;
+      if (kind === 'item') NOT_PLACEABLE.push(name);
+    }
+
+    // The API every mod gets. Callbacks always receive GB first.
+    const GB = {
+      version: '3.4',
+      addBlock(name, rgb, pattern = 'speck') { registerType(name, rgb, pattern, 'block', null); return name; },
+      addItem(name, rgb, label) { registerType(name, rgb, 'label', 'item', label || name.slice(0, 2).toUpperCase()); return name; },
+      addRecipe(out, need, n = 1, table = false) { RECIPES.push({ out, n, need, table }); },
+      setWeaponDamage(name, dmg) { WEAPON_DMG[name] = dmg; },
+      setFood(name, hunger) { FOOD[name] = hunger; },
+      onTick(fn) { modTicks.push(fn); },
+      onBreak(fn) { modBreak.push(fn); },
+      onPlace(fn) { modPlace.push(fn); },
+      give(name, n = 1) { if (name in inventory) { inventory[name] += n; renderHUD(); } },
+      setBlock(x, y, z, type) { applyBlock(x, y, z, type); },
+      getBlock(x, y, z) { return getBlock(x, y, z); },
+      player() { return { x: player.pos.x, y: player.pos.y, z: player.pos.z }; },
+      notify(text) { showToast(String(text)); },
+      playing() { return state === 'playing'; },
+      ground(x, z) { return groundY(x, z); },
+      setTransparent(name, o = 0.5) {
+        const m = materials[name];
+        if (m) { m.transparent = true; m.opacity = o; m.depthWrite = false; m.needsUpdate = true; }
+      },
+      onAsk(fn) { modAsk.push(fn); },
+      spawnOrb(opts) { return makeOrb(opts || {}); },
+      spawnMonster(opts) { return makeMonster(opts || {}); }
+    };
+
+    // Chat with helpers: press B while playing to ask a question. Mods answer with GB.onAsk.
+    const modAsk = [];
+    const chatBox = document.getElementById('chat'), chatLog = document.getElementById('chatLog'), chatIn = document.getElementById('chatIn');
+    const inWorld = () => state === 'playing' || state === 'chat' || state === 'ui';
+    function addChat(who, text) {
+      const line = document.createElement('div');
+      line.textContent = `${who}: ${text}`;
+      chatLog.appendChild(line);
+      while (chatLog.children.length > 8) chatLog.removeChild(chatLog.firstChild);
+    }
+    function openChat() {
+      if (state !== 'playing') return;
+      state = 'chat';
+      if (document.pointerLockElement) document.exitPointerLock();
+      chatBox.classList.remove('hidden');
+      chatIn.focus();
+    }
+    function closeChat() {
+      if (state !== 'chat') return;
+      chatBox.classList.add('hidden');
+      chatIn.blur();
+      state = 'playing';
+      canvas.requestPointerLock();
+    }
+    function askVerity(q) {
+      addChat('You', q);
+      if (!modAsk.length) addChat('Helper', 'No helper is listening yet.');
+      for (const f of [...modAsk]) {
+        try { f(GB, q); }
+        catch (e) { showToast('Mod error: ' + e.message); }
+      }
+    }
+    chatIn.addEventListener('keydown', (e) => {
+      if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+        e.preventDefault();
+        const q = chatIn.value.trim();
+        chatIn.value = '';
+        if (q) askVerity(q);
+      }
+    });
+
+    // Helper orbs: a glowing smiley that floats beside the player and can talk
+    const orbs = [];
+    function smileyTexture(rgb) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 64;
+      const g = c.getContext('2d');
+      g.fillStyle = `rgb(${rgb.join(',')})`;
+      g.beginPath(); g.arc(32, 32, 30, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#222';
+      g.beginPath(); g.arc(23, 26, 4, 0, Math.PI * 2); g.arc(41, 26, 4, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#222'; g.lineWidth = 4;
+      g.beginPath(); g.arc(32, 32, 14, 0.3, Math.PI - 0.3); g.stroke();
+      return new THREE.CanvasTexture(c);
+    }
+    function makeOrb(opts) {
+      const rgb = opts.color || [255, 220, 60];
+      const group = new THREE.Group();
+      const glowCanvas = document.createElement('canvas');
+      glowCanvas.width = glowCanvas.height = 64;
+      const gg = glowCanvas.getContext('2d');
+      const grad = gg.createRadialGradient(32, 32, 4, 32, 32, 32);
+      grad.addColorStop(0, `rgba(${rgb.join(',')}, 0.9)`);
+      grad.addColorStop(1, `rgba(${rgb.join(',')}, 0)`);
+      gg.fillStyle = grad;
+      gg.fillRect(0, 0, 64, 64);
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(glowCanvas), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      glow.scale.set(1.8, 1.8, 1);
+      const face = new THREE.Sprite(new THREE.SpriteMaterial({ map: smileyTexture(rgb), transparent: true }));
+      face.scale.set(0.7, 0.7, 1);
+      group.add(glow, face);
+      scene.add(group);
+      const data = {
+        orb: group,
+        offset: opts.offset || [1.1, 0.9, -1.0],   // [right, up, forward] relative to the player
+        bob: opts.bob !== false,
+        follow: opts.follow !== false,
+        phase: Math.random() * 6,
+        pos: player.pos.clone(),
+        fixed: null
+      };
+      orbs.push(data);
+      return {
+        say(text) { showToast(`${opts.name || 'Helper'}: ${text}`); addChat(opts.name || 'Helper', text); },
+        moveTo(x, y, z) { data.fixed = [x, y, z]; data.follow = false; },
+        release() { data.fixed = null; data.follow = true; },
+        show() { data.follow = true; },
+        hide() { data.follow = false; group.visible = false; },
+        remove() { scene.remove(group); orbs.splice(orbs.indexOf(data), 1); }
+      };
+    }
+    function updateOrbs(dt) {
+      const p = player.pos;
+      const c = Math.cos(yaw), s = Math.sin(yaw);
+      for (const o of orbs) {
+        if (o.fixed) { o.orb.visible = inWorld(); o.orb.position.set(...o.fixed); o.pos.copy(o.orb.position); continue; }
+        o.orb.visible = inWorld() && o.follow;
+        if (!o.follow) continue;
+        const [ox, oy, oz] = o.offset;
+        const tx = p.x + c * ox - s * oz;
+        const tz = p.z - s * ox - c * oz;
+        const ty = p.y + EYE + oy + (o.bob ? Math.sin(performance.now() / 500 + o.phase) * 0.15 : 0);
+        o.pos.lerp(new THREE.Vector3(tx, ty, tz), Math.min(1, dt * 6));
+        o.orb.position.copy(o.pos);
+      }
+    }
+
+    // Monsters: a tall, thin creature. It stays where a mod puts it until activated, then walks to you and attacks.
+    const monsters = [];
+    function makeMonster(opts) {
+      const color = opts.color || [255, 220, 60];
+      const group = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.8, 0.35), new THREE.MeshLambertMaterial({ color: 0x1a1020 }));
+      body.position.y = 0.9;
+      const head = new THREE.Sprite(new THREE.SpriteMaterial({ map: smileyTexture(color), transparent: true }));
+      head.scale.set(0.9, 0.9, 1);
+      head.position.y = 2.1;
+      group.add(body, head);
+      scene.add(group);
+      const mon = {
+        group, hp: opts.hp || 30, damage: opts.damage || 3, speed: opts.speed || 3, cool: 0,
+        active: false, width: opts.width || 0.35, onDeath: opts.onDeath, kind: 'monster'
+      };
+      group.userData.pig = mon;   // swords can hit it
+      monsters.push(mon);
+      return {
+        moveTo(x, z) { group.position.set(x, groundY(Math.round(x), Math.round(z)) + 0.5, z); },
+        setHeight(h) { group.scale.set(mon.width / 0.35, h / 2.2, mon.width / 0.35); },
+        activate() { mon.active = true; },
+        remove() { scene.remove(group); monsters.splice(monsters.indexOf(mon), 1); }
+      };
+    }
+    function killMonster(mon) {
+      scene.remove(mon.group);
+      monsters.splice(monsters.indexOf(mon), 1);
+      if (mon.onDeath) mon.onDeath(GB);
+    }
+    function updateMonsters(dt) {
+      const p = player.pos;
+      for (const m of [...monsters]) {
+        const g = m.group;
+        if (m.active && state === 'playing') {
+          const dx = p.x - g.position.x, dz = p.z - g.position.z, dist = Math.hypot(dx, dz);
+          g.rotation.y = Math.atan2(dx, dz);
+          if (dist > 1.1) {
+            const step = Math.min(dist - 1.0, m.speed * dt);
+            g.position.x += (dx / dist) * step;
+            g.position.z += (dz / dist) * step;
+          }
+          m.cool -= dt;
+          if (dist < 1.6 && m.cool <= 0) { damage(m.damage); m.cool = 1.0; }
+        }
+        g.position.y = groundY(Math.round(g.position.x), Math.round(g.position.z)) + 0.5;
+        g.visible = state !== 'title';
+      }
+    }
+
+    // A mod that fails is switched off for that hook, so the game keeps running
+    function modEvent(list, info) {
+      for (const f of [...list]) {
+        try { f(GB, info); }
+        catch (e) { list.splice(list.indexOf(f), 1); showToast('Mod error, that hook was turned off: ' + e.message); }
+      }
+    }
+    function modTick(dt) {
+      for (const f of [...modTicks]) {
+        try { f(GB, dt); }
+        catch (e) { modTicks.splice(modTicks.indexOf(f), 1); showToast('Mod error: ' + e.message); }
+      }
+    }
+    function runMods() {
+      for (const m of loadModList()) {
+        if (!m.enabled) continue;
+        try { new Function('GB', m.code)(GB); }
+        catch (e) { showToast(`Mod "${m.name}": ${e.message}`); }
+      }
+    }
+
+    // Mod list and editor
+    const MOD_TEMPLATE = `// Your mod. Every callback receives GB first.
+GB.addBlock('ruby_block', [200, 30, 60], 'sparkle');
+GB.addItem('ruby', [220, 40, 80], 'RB');
+GB.addRecipe('ruby_block', { ruby: 9 }, 1, true);
+GB.onBreak((g, info) => { if (info.type === 'stone') g.notify('Nice, stone!'); });
+`;
+    let modEditIndex = -1;
+    function renderMods() {
+      const list = loadModList();
+      const el = document.getElementById('modList');
+      el.innerHTML = '';
+      if (!list.length) el.innerHTML = '<p class="mc-text">No mods yet. Press NEW MOD to write one.</p>';
+      list.forEach((m, i) => {
+        const row = document.createElement('div');
+        row.className = 'modrow';
+        const name = document.createElement('span');
+        name.textContent = m.name;
+        const tog = document.createElement('button');
+        tog.textContent = m.enabled ? 'ON' : 'OFF';
+        tog.onclick = () => { m.enabled = !m.enabled; saveModList(list); renderMods(); };
+        const ed = document.createElement('button');
+        ed.textContent = 'EDIT';
+        ed.onclick = () => openModEditor(i);
+        row.append(name, tog, ed);
+        el.appendChild(row);
+      });
+    }
+    function openModEditor(i) {
+      const list = loadModList();
+      modEditIndex = i;
+      const m = i >= 0 ? list[i] : { name: 'my-mod', code: MOD_TEMPLATE };
+      document.getElementById('modName').value = m.name;
+      document.getElementById('modCode').value = m.code;
+      document.getElementById('modMsg').textContent = '';
+      document.getElementById('modDelete').style.display = i >= 0 ? '' : 'none';
+      show('screen-modedit');
+    }
+    document.getElementById('modNew').onclick = () => openModEditor(-1);
+    document.getElementById('modCancel').onclick = () => { renderMods(); show('screen-mods'); };
+    document.getElementById('modSave').onclick = () => {
+      const name = (document.getElementById('modName').value.trim() || 'my-mod').slice(0, 24);
+      const code = document.getElementById('modCode').value;
+      try { new Function('GB', code); }
+      catch (e) { document.getElementById('modMsg').textContent = 'Syntax error: ' + e.message; return; }
+      const list = loadModList();
+      if (modEditIndex >= 0) list[modEditIndex] = { ...list[modEditIndex], name, code };
+      else list.push({ name, code, enabled: true });
+      if (!saveModList(list)) { document.getElementById('modMsg').textContent = 'Could not save: browser storage is blocked.'; return; }
+      location.reload();
+    };
+    document.getElementById('modDelete').onclick = () => {
+      const list = loadModList();
+      list.splice(modEditIndex, 1);
+      saveModList(list);
+      location.reload();
+    };
+    document.getElementById('modExport').onclick = () => {
+      const name = (document.getElementById('modName').value.trim() || 'my-mod').slice(0, 24);
+      const blob = new Blob([document.getElementById('modCode').value], { type: 'text/javascript' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name + '.js';
+      a.click();
+    };
+    document.getElementById('modImport').onclick = () => document.getElementById('modFile').click();
+    document.getElementById('modFile').onchange = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        modEditIndex = -1;
+        document.getElementById('modName').value = f.name.replace(/\.js$/, '');
+        document.getElementById('modCode').value = reader.result;
+        document.getElementById('modMsg').textContent = 'Loaded. Press SAVE & RELOAD to add it.';
+        document.getElementById('modDelete').style.display = 'none';
+        show('screen-modedit');
+      };
+      reader.readAsText(f);
+    };
+
+    // Remember the device you picked, and suggest one
+    (function suggestDevice() {
+      let last = null;
+      try { last = localStorage.getItem('gb-platform'); } catch (e) {}
+      const rec = matchMedia('(pointer: coarse)').matches ? 'mobile' : 'pc';
+      const b = document.querySelector(`[data-platform="${last || rec}"]`);
+      if (b) b.textContent += last ? ' (LAST USED)' : ' (RECOMMENDED)';
+    })();
+
     // ---------- Controls ----------
     let locked = false, press = null;
     function look(dx, dy) {
@@ -1945,6 +2501,7 @@
       if (!locked && state === 'playing') pauseGame();
     });
     document.addEventListener('pointerlockerror', () => {
+      if (platform === 'mobile') return;
       showToast('Mouse lock is blocked here. Use the arrow keys to look, or drag with the mouse.');
     });
     canvas.addEventListener('mousedown', (e) => {
@@ -1967,6 +2524,7 @@
     window.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('wheel', (e) => { if (state === 'playing') select(selected + (e.deltaY > 0 ? 1 : -1)); });
     document.addEventListener('keydown', (e) => {
+      if (state === 'chat') { if (e.code === 'Escape') closeChat(); return; }
       keys[e.code] = true;
       if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
       if (e.code === 'Escape') {
@@ -1977,6 +2535,7 @@
       }
       if (state !== 'playing') return;
       if (e.code === 'KeyE' && !e.repeat) openCrafting(2);
+      if (e.code === 'KeyB' && !e.repeat) openChat();
       if (/^Digit[0-9]$/.test(e.code)) { const d = Number(e.code.slice(5)); select(d === 0 ? 8 : d - 1); }
     });
     document.addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -2021,6 +2580,10 @@
       }
       updateChunks();
       if (state === 'intro') updateIntro(dt);
+      pollPad(dt);
+      modTick(dt);
+      updateOrbs(dt);
+      updateMonsters(dt);
       if (state === 'playing') {
         update(dt);
         updateSpawns(dt);
@@ -2043,7 +2606,7 @@
       netTick(dt);
       if (state !== 'playing') {
         steve.rotation.y += dt * 0.8;
-        avatarRenderer.render(avatarScene, avatarCam);
+        if (platform !== 'mobile') avatarRenderer.render(avatarScene, avatarCam);
         titleBlock.rotation.y += dt * 0.9;
         titleBlock.rotation.x = Math.sin(now / 1000) * 0.25;
         blockRenderer.render(blockScene, blockCam);
@@ -2061,6 +2624,7 @@
     }
     renderHUD();
     renderCrafting();
+    runMods();
     drawAvatar();
     show('screen-main');
     requestAnimationFrame(animate);
