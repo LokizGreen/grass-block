@@ -83,7 +83,8 @@
     #footer { display: none; }
   }
 
-  #screen-mods, #screen-modedit { overflow-y: auto; justify-content: flex-start; padding-top: 24px; }
+  #screen-mods, #screen-modedit, #screen-main, #screen-more, #screen-help, #screen-about { overflow-y: auto; justify-content: flex-start; padding-top: 24px; }
+  #screen-help .mc-text, #screen-about .mc-text { max-width: 520px; text-align: left; line-height: 2; }
   .modlist { width: 340px; max-height: 36vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
   .modrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 9px; background: rgba(0, 0, 0, 0.5); padding: 6px 8px; border: 2px solid rgba(255, 255, 255, 0.3); }
   .modrow button { font: 8px "Press Start 2P", "Courier New", monospace; background: #6e6e6e; color: #fff; border: 0; padding: 6px; cursor: pointer; }
@@ -140,6 +141,8 @@
       <button class="mc-btn" data-go="world">SINGLEPLAYER</button>
       <button class="mc-btn" data-go="multi">MULTIPLAYER</button>
       <button class="mc-btn" data-go="mods">MODS</button>
+      <button class="mc-btn" data-go="more">MORE</button>
+
       <button class="mc-btn" data-go="options">OPTIONS</button>
     </div>
     <div id="screen-world" class="screen hidden">
@@ -187,6 +190,26 @@
       <button class="mc-btn" id="modDelete">DELETE MOD</button>
       <button class="mc-btn" id="modCancel">BACK</button>
       <p class="mc-text" id="modMsg"></p>
+    </div>
+    <div id="screen-more" class="screen hidden">
+      <h2 class="title-bar">MORE</h2>
+      <button class="mc-btn" data-go="help">HOW TO PLAY</button>
+      <button class="mc-btn" data-go="version">CHANGE VERSION</button>
+      <button class="mc-btn" data-go="about">CREDITS</button>
+      <button class="mc-btn" data-go="newworld">NEW RANDOM WORLD</button>
+      <button class="mc-btn" data-go="main">BACK</button>
+    </div>
+    <div id="screen-help" class="screen hidden">
+      <h2 class="title-bar">HOW TO PLAY</h2>
+      <p class="mc-text"><b>PC:</b> WASD move, mouse look, Space jump, hold Shift with W to run. Left click breaks, right click places or eats. Keys 1-9 and 0 or the scroll wheel pick a slot. E opens crafting. B asks Verity a question. Esc pauses.</p>
+      <p class="mc-text"><b>Mobile:</b> left joystick moves, drag the right side to look. Use BREAK, PLACE, JUMP, RUN, BAG and MENU.</p>
+      <p class="mc-text"><b>Controller:</b> left stick moves, right stick looks. A jumps, RB or RT breaks, LB or LT places. B opens the bag. Start pauses. D-pad picks slots. In menus, D-pad moves and A selects.</p>
+      <button class="mc-btn" data-go="main">BACK</button>
+    </div>
+    <div id="screen-about" class="screen hidden">
+      <h2 class="title-bar">CREDITS</h2>
+      <p class="mc-text">GRASS BLOCKS v3.4. Built with three.js and PeerJS. Mods run on the GB API. Thanks for playing!</p>
+      <button class="mc-btn" data-go="main">BACK</button>
     </div>
     <div id="screen-options" class="screen hidden">
       <h2 class="title-bar">SETTINGS</h2>
@@ -478,6 +501,7 @@
     TYPES.endstone = [225, 225, 160];
     TYPES.portal = [120, 40, 200];
     TYPES.endportal = [20, 20, 30];
+    TYPES.water = [60, 120, 230];
     const NEW_ITEMS = NEW.filter((n) => n[3] === 'item').map((n) => n[0]);
     const FOOD = { pork: 6, cooked_pork: 8, apple: 4, bread: 5, golden_apple: 10 };
     const WEAPON_DMG = { wooden_sword: 2, stone_sword: 3, iron_sword: 4, diamond_sword: 6, wooden_axe: 2, stone_axe: 3, iron_pickaxe: 3, diamond_pickaxe: 4 };
@@ -513,6 +537,59 @@
     for (const k in TYPES) inventory[k] = 0;
     let selected = 0;
     const grassTime = { value: 0 };
+
+    function drawItemIcon(ctx, name, rgb, label) {
+      const col = `rgb(${rgb.join(',')})`;
+      const hi = 'rgba(255, 255, 255, 0.45)';
+      const wood = '#7a5530';
+      const bg = ctx.createLinearGradient(0, 0, 0, 64);
+      bg.addColorStop(0, 'rgba(60, 60, 72, 0.85)');
+      bg.addColorStop(1, 'rgba(18, 18, 24, 0.85)');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 64, 64);
+      const part = name.split('_').pop();
+      const line = (x1, y1, x2, y2, w, c) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+      const poly = (pts, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]); ctx.closePath(); ctx.fill(); };
+      const dot = (x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
+      const GEMS = ['diamond', 'emerald', 'lapis', 'redstone', 'coal', 'flint'];
+      const FOODS = ['apple', 'golden_apple', 'pork', 'cooked_pork'];
+      if (part === 'sword') {
+        line(18, 46, 50, 14, 6, col); line(14, 40, 26, 52, 4, wood); line(10, 54, 18, 46, 6, wood);
+      } else if (part === 'pickaxe' || name === 'wpick' || name === 'spick') {
+        line(14, 52, 44, 22, 5, wood);
+        ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(36, 30, 14, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+      } else if (part === 'axe') {
+        line(16, 54, 40, 24, 5, wood); poly([[34, 16], [52, 22], [46, 34], [30, 30]], col);
+      } else if (part === 'shovel') {
+        line(20, 52, 40, 24, 5, wood); ctx.fillStyle = col; ctx.fillRect(30, 12, 18, 20);
+      } else if (part === 'hoe') {
+        line(16, 54, 40, 24, 5, wood); line(34, 18, 52, 18, 6, col);
+      } else if (part === 'spear') {
+        line(14, 54, 46, 16, 3, wood); poly([[50, 12], [40, 18], [46, 24]], col);
+      } else if (part === 'helmet') {
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(32, 32, 19, Math.PI, 0); ctx.fill(); ctx.fillRect(13, 32, 38, 8);
+      } else if (part === 'chestplate') {
+        poly([[18, 14], [46, 14], [52, 54], [12, 54]], col); ctx.fillStyle = 'rgba(0, 0, 0, 0.2)'; ctx.fillRect(28, 14, 8, 14);
+      } else if (part === 'leggings') {
+        ctx.fillStyle = col; ctx.fillRect(14, 14, 36, 8); ctx.fillRect(14, 22, 14, 32); ctx.fillRect(36, 22, 14, 32);
+      } else if (part === 'boots') {
+        ctx.fillStyle = col; ctx.fillRect(14, 18, 16, 34); ctx.fillRect(14, 44, 32, 10);
+      } else if (part === 'ingot') {
+        poly([[12, 40], [20, 22], [44, 22], [52, 40]], col); poly([[20, 22], [44, 22], [40, 28], [24, 28]], hi);
+      } else if (GEMS.includes(name)) {
+        poly([[32, 10], [50, 26], [32, 54], [14, 26]], col); poly([[32, 10], [50, 26], [32, 26], [14, 26]], hi);
+      } else if (FOODS.includes(name)) {
+        dot(32, 34, 18, col); dot(26, 26, 5, hi);
+      } else if (name === 'bread') {
+        ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(32, 34, 20, 14, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (name.endsWith('bucket')) {
+        poly([[14, 18], [50, 18], [44, 52], [20, 52]], col); ctx.fillStyle = hi; ctx.fillRect(14, 18, 36, 4);
+      } else {
+        ctx.fillStyle = col; ctx.fillRect(14, 14, 36, 36);
+        ctx.fillStyle = '#000'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center';
+        ctx.fillText(label || '?', 32, 40);
+      }
+    }
 
     function drawPattern(ctx, name, R, rgb) {
       if (name === 'grass') {
@@ -556,10 +633,7 @@
       if (pat === 'glow') dots('rgba(255, 255, 200, 0.9)', 60, 2);
       if (pat === 'lava') for (let i = 0; i < 40; i++) { ctx.fillStyle = 'rgba(120, 20, 0, 0.6)'; ctx.fillRect(R(64), R(64), 4 + R(6), 1); }
       if (e && e[3] === 'item') {
-        ctx.font = 'bold 24px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#000'; ctx.fillText(extra, 33, 41);
-        ctx.fillStyle = '#fff'; ctx.fillText(extra, 32, 40);
+        drawItemIcon(ctx, name, rgb, extra);
       }
       if ((!e || e[3] === 'block') && name !== 'leaves') {
         ctx.fillStyle = 'rgba(0, 0, 0, 0.18)'; ctx.fillRect(0, 62, 64, 2); ctx.fillRect(62, 0, 2, 64);
@@ -998,6 +1072,66 @@
       sky.position.copy(camera.position);
     }
 
+    // ---------- Digging: hold the break button; blocks break when the progress is full ----------
+    let digHeld = false, digging = null, digProg = 0;
+    const HARDNESS = { leaves: 0.3, snow: 0.3, glass: 0.4, dirt: 0.6, grass: 0.6, pinkdirt: 0.6, gravel: 0.6, clay: 0.6, sand: 0.5, redsand: 0.5, wood: 1.2, planks: 1.0, stone: 1.6, cobblestone: 1.8, coal_ore: 2.2, iron_ore: 2.4, gold_ore: 2.4, lapis_ore: 2.2, redstone_ore: 2.2, emerald_ore: 2.6, diamond_ore: 3, obsidian: 6, bedrock: Infinity };
+    function digSpeed(type) {
+      const it = slotArr[selected] || '';
+      const stoneLike = ['stone', 'cobblestone', 'coal_ore', 'iron_ore', 'gold_ore', 'diamond_ore', 'obsidian', 'brick', 'furnace', 'sandstone', 'basalt'];
+      const woodLike = ['wood', 'planks', 'table', 'chest', 'bookshelf', 'fence', 'ladder', 'door', 'leaves'];
+      const soft = ['dirt', 'grass', 'sand', 'snow', 'pinkdirt', 'gravel', 'clay', 'redsand'];
+      if (it.includes('pick') && stoneLike.includes(type)) return 3;
+      if (it.endsWith('axe') && !it.includes('pick') && woodLike.includes(type)) return 3;
+      if (it.includes('shovel') && soft.includes(type)) return 3;
+      return 1;
+    }
+    function breakAt(x, y, z, type) {
+      if (NEEDS_PICK.includes(type) && !inventory.wpick && !inventory.spick && !inventory.iron_pickaxe && !inventory.diamond_pickaxe) {
+        showToast('Stone needs a pickaxe. Craft one first.');
+        return;
+      }
+      const drop = dropOf(type);
+      if (!canAdd(drop)) { showToast('Inventory is full'); return; }
+      inventory[drop]++;
+      if (type === 'leaves' && Math.random() < 0.2) { inventory.apple++; showToast('An apple fell from the tree!'); }
+      applyBlock(x, y, z, null);
+      modEvent(modBreak, { type, x, y, z });
+      netSend({ t: 'block', x, y, z, type: null });
+      playSound('dig');
+      renderHUD();
+    }
+    function updateDig(dt) {
+      if (!digHeld || state !== 'playing') { digging = null; digProg = 0; return; }
+      const t = aim();
+      if (!t.hit) { digging = null; digProg = 0; return; }
+      const [x, y, z] = t.hit;
+      const type = getBlock(x, y, z);
+      if (!type || type === 'bedrock') return;
+      if (!digging || digging[0] !== x || digging[1] !== y || digging[2] !== z) { digging = [x, y, z]; digProg = 0; }
+      swing = Math.max(swing, 0.8);
+      digProg += (dt * digSpeed(type)) / (HARDNESS[type] || 1.2);
+      outline.material.opacity = 0.5 + 0.5 * Math.min(1, digProg);
+      if (digProg >= 1) {
+        digging = null;
+        digProg = 0;
+        outline.material.opacity = 0.5;
+        breakAt(x, y, z, type);
+      }
+    }
+    // Left button or a held control: a mob you hit takes damage at once; otherwise start digging
+    function primaryDown() {
+      if (state !== 'playing') return;
+      const pig = hitPig();
+      if (pig) {
+        hurtPig(pig, WEAPON_DMG[slotArr[selected]] || GEN_DMG[slotArr[selected]] || 1);
+        swing = 1;
+        renderHUD();
+        return;
+      }
+      digHeld = true;
+    }
+    function primaryUp() { digHeld = false; }
+
     // ---------- Aiming, breaking and placing ----------
     function aim() {
       const dx = -Math.sin(yaw) * Math.cos(pitch), dy = Math.sin(pitch), dz = -Math.cos(yaw) * Math.cos(pitch);
@@ -1393,6 +1527,7 @@
       pig.wait = 0;
       pig.target = null;
       playSound('dig');
+      if (pig.kind === 'monster') { if (pig.hp <= 0) killMonster(pig); return; }
       if (pig.hp <= 0 && pig.kind === 'dragon') { beatGame(); return; }
       if (pig.hp <= 0) {
         if (pig.kind === 'zombie') {
@@ -1630,6 +1765,7 @@
       }
     }
     function canAdd(name) {
+      if ((inventory[name] || 0) >= 64) return false;
       return slotArr.includes(name) || slotArr.some((s, i) => s === null && i < visibleSlots());
     }
     function renderHUD() {
@@ -1867,6 +2003,11 @@
         else if (go === 'options') { returnTo = current; show('screen-options'); }
         else if (go === 'main') show('screen-main');
         else if (go === 'mods') { renderMods(); show('screen-mods'); }
+        else if (go === 'more') show('screen-more');
+        else if (go === 'help') show('screen-help');
+        else if (go === 'about') show('screen-about');
+        else if (go === 'version') show('screen-platform');
+        else if (go === 'newworld') location.reload();
       };
     });
     document.getElementById('playSurvival').onclick = () => {
@@ -2121,13 +2262,13 @@
     };
     holdBtn('tJump', () => { keys.Space = true; }, () => { keys.Space = false; });
     holdBtn('tRun', () => { keys.ShiftLeft = true; }, () => { keys.ShiftLeft = false; });
-    holdBtn('tBreak', () => act(0));
+    holdBtn('tBreak', () => primaryDown(), () => primaryUp());
     holdBtn('tPlace', () => act(2));
     holdBtn('tBag', () => openCrafting(2));
     holdBtn('tMenu', () => pauseGame());
 
     // ---------- Controller (gamepad) ----------
-    let padBlocked = false;
+    let padBlocked = false, padDig = false;
     const padPrevState = {};
     const padEdge = (b, i) => {
       const now = !!(b[i] && b[i].pressed);
@@ -2166,7 +2307,10 @@
       pitch = Math.max(-1.5, Math.min(1.5, pitch - dead(ax[3]) * 2.5 * dt));
       keys.Space = !!(b[0] && b[0].pressed);
       keys.ShiftLeft = !!(b[10] && b[10].pressed);
-      if (pr.RB || pr.RT) act(0);
+      const breakHeld = !!((b[5] && b[5].pressed) || (b[7] && b[7].pressed));
+      if (breakHeld && !padDig) primaryDown();
+      if (!breakHeld && padDig) primaryUp();
+      padDig = breakHeld;
       if (pr.LB || pr.LT) act(2);
       if (pr.B) openCrafting(2);
       if (pr.Left) select(selected - 1);
@@ -2506,19 +2650,21 @@ GB.onBreak((g, info) => { if (info.type === 'stone') g.notify('Nice, stone!'); }
     });
     canvas.addEventListener('mousedown', (e) => {
       if (state !== 'playing') return;
-      if (locked) { act(e.button); return; }
+      if (locked) { if (e.button === 0) primaryDown(); else act(e.button); return; }
       press = { button: e.button, x: e.clientX, y: e.clientY, moved: false };
+      if (e.button === 0) primaryDown();
     });
     window.addEventListener('mousemove', (e) => {
       if (state !== 'playing') return;
       if (locked) look(e.movementX, e.movementY);
       else if (press) {
         look(e.movementX, e.movementY);
-        if (Math.abs(e.clientX - press.x) + Math.abs(e.clientY - press.y) > 4) press.moved = true;
+        if (Math.abs(e.clientX - press.x) + Math.abs(e.clientY - press.y) > 4) press.moved = true; digHeld = false;
       }
     });
     window.addEventListener('mouseup', () => {
-      if (press && !press.moved) act(press.button);
+      primaryUp();
+      if (press && !press.moved && press.button !== 0) act(press.button);
       press = null;
     });
     window.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -2539,7 +2685,7 @@ GB.onBreak((g, info) => { if (info.type === 'stone') g.notify('Nice, stone!'); }
       if (/^Digit[0-9]$/.test(e.code)) { const d = Number(e.code.slice(5)); select(d === 0 ? 8 : d - 1); }
     });
     document.addEventListener('keyup', (e) => { keys[e.code] = false; });
-    window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+    window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; digHeld = false; });
     window.addEventListener('resize', () => {
       camera.aspect = innerWidth / innerHeight;
       camera.updateProjectionMatrix();
@@ -2588,6 +2734,7 @@ GB.onBreak((g, info) => { if (info.type === 'stone') g.notify('Nice, stone!'); }
         update(dt);
         updateSpawns(dt);
         updateZombies(dt);
+        updateDig(dt);
         updateCoords();
         renderBars();
       } else if (state === 'title') {
@@ -2602,7 +2749,7 @@ GB.onBreak((g, info) => { if (info.type === 'stone') g.notify('Nice, stone!'); }
       swing = Math.max(0, swing - dt * 4);
       hand.rotation.x = -swing * 1.2;
       hand.visible = state === 'playing' && showHand;
-      body.visible = state === 'playing';
+      body.visible = false;
       netTick(dt);
       if (state !== 'playing') {
         steve.rotation.y += dt * 0.8;
