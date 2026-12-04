@@ -94,6 +94,21 @@
   #chatLog { background: rgba(0, 0, 0, 0.6); padding: 8px; font-size: 9px; line-height: 1.7; min-height: 30px; }
   #chatLog div { margin-bottom: 4px; text-shadow: 1px 1px 0 #000; }
   #chat .mc-input { width: 100%; }
+  #chestUI { position: fixed; z-index: 40; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 18px; background: rgba(16, 36, 56, 0.92); border: 3px solid #fff; }
+  #chestUI .craft-row { display: flex; gap: 24px; align-items: flex-start; }
+  #chestGrid { display: grid; grid-template-columns: repeat(9, 40px); gap: 4px; margin-top: 8px; }
+  #chestInv { display: grid; grid-template-columns: repeat(6, 40px); gap: 4px; margin-top: 8px; max-height: 300px; overflow-y: auto; }
+  #chestUI .slot { width: 40px; height: 40px; cursor: pointer; }
+  #chestUI .mc-text { margin: 0; }
+  #hint { position: fixed; left: 50%; top: 56%; transform: translateX(-50%); z-index: 30; font-size: 10px; white-space: nowrap; text-shadow: 2px 2px 0 #000; pointer-events: none; }
+  #death { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: rgba(140, 0, 0, 0.8); animation: deathIn 0.6s ease-out; }
+  #death.hidden { display: none !important; }
+  #death .mc-text { font-size: 12px; text-align: center; }
+  @keyframes deathIn { from { opacity: 0; } to { opacity: 1; } }
+  #tradeUI { position: fixed; z-index: 40; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px; background: rgba(16, 36, 56, 0.92); border: 3px solid #fff; }
+  #tradeList { display: flex; flex-direction: column; gap: 8px; }
+  #tradeList .mc-btn { width: 420px; height: 40px; font-size: 10px; }
+  #tradeUI .mc-text { margin: 0; }
   #blockCanvas { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 260px; height: 260px; z-index: 25; pointer-events: none; }
   body.playing #blockCanvas { display: none; }
   #fps { position: fixed; top: 10px; right: 10px; z-index: 50; font-size: 10px; text-shadow: 2px 2px 0 #000; }
@@ -275,6 +290,27 @@
   <div id="crosshair"></div>
   <div id="bars"><div class="bar health"><div class="fill"></div></div><div class="bar hunger"><div class="fill"></div></div></div>
   <div id="hotbar"></div>
+  <div id="chestUI" class="hidden">
+    <h2 class="title-bar">CHEST</h2>
+    <div class="craft-row">
+      <div><p class="mc-text">CHEST</p><div id="chestGrid"></div></div>
+      <div><p class="mc-text">INVENTORY</p><div id="chestInv"></div></div>
+    </div>
+    <button class="mc-btn" id="chestDone">DONE</button>
+  </div>
+  <div id="hint" class="hidden"></div>
+  <div id="death" class="hidden">
+    <h1 class="logo" style="font-size:48px; color:#fff; text-shadow:4px 4px 0 #400">YOU DIED</h1>
+    <p class="mc-text" id="deathCause"></p>
+    <button class="mc-btn" id="respawnBtn">RESPAWN</button>
+    <button class="mc-btn" id="deathMenu">TITLE MENU</button>
+  </div>
+  <div id="tradeUI" class="hidden">
+    <h2 class="title-bar">VILLAGER TRADES</h2>
+    <div id="tradeList"></div>
+    <p class="mc-text" id="tradeMsg"></p>
+    <button class="mc-btn" id="tradeDone">DONE</button>
+  </div>
   <div id="toast" class="hidden"></div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -285,7 +321,7 @@
     let RENDER = 3;                 // chunks loaded around you (7 x 7)
     let BLADES = 40;                // grass blades per grass top
     let DAY_SECONDS = 1200;         // a full day is 20 minutes
-    const SEED = Math.random() * 100; // a new random world every time the page opens
+    let SEED = Math.random() * 100; // a new random world every time the page opens
     const SPEED = 5, SPRINT_SPEED = 8, GRAVITY = 24, JUMP_SPEED = 9.8;
     const HALF = 0.3, HEIGHT = 1.8, EYE = 1.6, REACH = 6, TURN = 2;
     let sensitivity = 1, state = 'title', mode = 'survival';
@@ -382,7 +418,15 @@
       ['string', [230, 230, 230], 'label', 'item', 'ST'],
       ['feather', [240, 240, 250], 'label', 'item', 'FE'],
       ['bone', [230, 225, 205], 'label', 'item', 'BO'],
-      ['fire_starter', [200, 200, 210], 'label', 'item', 'FS']
+      ['fire_starter', [200, 200, 210], 'label', 'item', 'FS'],
+      ['wheat_seeds', [170, 200, 90], 'label', 'item', 'WS'],
+      ['wheat', [220, 190, 80], 'label', 'item', 'WH'],
+      ['carrot', [240, 130, 40], 'label', 'item', 'CA'],
+      ['potato', [190, 150, 90], 'label', 'item', 'PO'],
+      ['mace', [150, 150, 165], 'label', 'item', 'MC'],
+      ['enchanted_apple', [190, 90, 230], 'label', 'item', 'EA'],
+      ['totem', [230, 190, 80], 'label', 'item', 'TO'],
+      ['potion', [200, 120, 240], 'label', 'item', 'PT']
     ];
     // ---------- 150 more items and blocks: tools, armor, materials, decor and more ----------
     const TIERS = [
@@ -391,7 +435,8 @@
       { id: 'iron', mat: 'iron_ingot', rgb: [205, 205, 210], dmg: 4, val: 3 },
       { id: 'gold', mat: 'gold_ingot', rgb: [240, 200, 70], dmg: 4, val: 3 },
       { id: 'diamond', mat: 'diamond', rgb: [100, 230, 235], dmg: 6, val: 4 },
-      { id: 'obsidian', mat: 'obsidian', rgb: [60, 30, 90], dmg: 7, val: 5 }
+      { id: 'obsidian', mat: 'obsidian', rgb: [60, 30, 90], dmg: 7, val: 5 },
+      { id: 'void', mat: 'obsidian', rgb: [170, 80, 230], dmg: 8, val: 6 }
     ];
     const TOOLS = [
       { id: 'sword', mat: 2, stick: 1, label: 'SW', dmg: 0 },
@@ -448,7 +493,7 @@
     const DECOR = [
       ['ladder', [150, 110, 65], 'lines', { planks: 7 }], ['door', [160, 120, 70], 'lines', { planks: 6 }],
       ['fence', [160, 120, 70], 'lines', { planks: 6 }], ['trapdoor', [150, 105, 60], 'lines', { planks: 6 }],
-      ['sign', [170, 130, 80], 'lines', { planks: 6, stick: 1 }], ['bed', [190, 40, 40], 'lines', { planks: 3, leather: 3 }],
+      ['sign', [170, 130, 80], 'lines', { planks: 6, stick: 1 }], ['bed', [190, 40, 40], 'lines', { wool_white: 3, planks: 3 }],
       ['lantern', [220, 190, 90], 'grid', { iron_nugget: 8, coal: 1 }], ['campfire', [120, 90, 60], 'glow', { stick: 5, coal: 1, planks: 3 }],
       ['anvil', [70, 70, 78], 'grid', { iron_ingot: 6, iron_nugget: 3 }], ['enchanting_table', [120, 30, 130], 'speck', { obsidian: 4, book: 1, diamond: 2 }],
       ['brewing_stand', [150, 140, 120], 'speck', { cobblestone: 3, glass_bottle: 3 }], ['cauldron', [60, 60, 66], 'grid', { iron_ingot: 7 }],
@@ -502,13 +547,30 @@
     TYPES.portal = [120, 40, 200];
     TYPES.endportal = [20, 20, 30];
     TYPES.water = [60, 120, 230];
+    TYPES.wheat_crop = [120, 170, 60];
+    TYPES.carrot_crop = [90, 160, 70];
+    TYPES.potato_crop = [100, 150, 80];
     const NEW_ITEMS = NEW.filter((n) => n[3] === 'item').map((n) => n[0]);
-    const FOOD = { pork: 6, cooked_pork: 8, apple: 4, bread: 5, golden_apple: 10 };
+    const FOOD = { pork: 6, cooked_pork: 8, apple: 4, bread: 5, golden_apple: 10, carrot: 3, potato: 2, enchanted_apple: 14, potion: 6 };
     const WEAPON_DMG = { wooden_sword: 2, stone_sword: 3, iron_sword: 4, diamond_sword: 6, wooden_axe: 2, stone_axe: 3, iron_pickaxe: 3, diamond_pickaxe: 4 };
     const NEEDS_PICK = ['stone', 'brick', 'gold', 'cobblestone', 'mossy_cobble', 'coal_ore', 'iron_ore', 'gold_ore', 'diamond_ore', 'obsidian', 'furnace', 'sandstone', 'basalt', 'lapis_ore', 'redstone_ore', 'emerald_ore', 'coal_block'];
 
     // Underground ores: coal is common, diamonds are rare and deep
+    // Ores come in clusters (veins), so mining one spot finds several of the same ore
     function oreAt(x, y, z) {
+      const rx = Math.floor(x / 4), ry = Math.floor(y / 4), rz = Math.floor(z / 4);
+      if (rnd(rx, ry, rz, SEED + 3) > 0.9 && rnd(x, y, z, SEED) > 0.35) {
+        const pick = rnd(rx, ry, rz, SEED + 7);
+        if (y <= -4 && pick > 0.85) return pick > 0.93 ? 'emerald_ore' : 'diamond_ore';
+        if (y <= -1 && pick > 0.5) return 'gold_ore';
+        if (pick > 0.3) return 'iron_ore';
+        return 'coal_ore';
+      }
+      if (y <= -3 && rnd(x, y, z, SEED + 11) > 0.99) return 'obsidian';
+      if (rnd(x, y, z, SEED + 13) > 0.99) return 'lapis_ore';
+      return 'stone';
+    }
+    function oreAtSingle(x, y, z) {
       const r = rnd(x, y, z, SEED);
       if (y <= -4 && r < 0.004) return 'diamond_ore';
       if (r < 0.012) return 'gold_ore';
@@ -527,7 +589,7 @@
         
         return 'dye';
       }
-      return { stone: 'cobblestone', coal_ore: 'coal', diamond_ore: 'diamond', lapis_ore: 'lapis', redstone_ore: 'redstone', emerald_ore: 'emerald' }[t] || t;
+      return { stone: 'cobblestone', coal_ore: 'coal', diamond_ore: 'diamond', lapis_ore: 'lapis', redstone_ore: 'redstone', emerald_ore: 'emerald', wheat_crop: 'wheat_seeds', carrot_crop: 'carrot', potato_crop: 'potato' }[t] || t;
     }
 
     const ITEMS = ['grass', 'dirt', 'pinkdirt', 'stone', 'wood', 'sand', 'glass', 'brick', 'bounce', 'dye', 'leaves', 'pork', 'planks', 'stick', 'table', 'wpick', 'spick', 'snow'];
@@ -704,6 +766,8 @@
         ctx.fillStyle = 'rgba(60, 35, 15, 0.7)';
         for (let k = 8; k < 64; k += 16) { ctx.fillRect(k, 0, 3, 64); ctx.fillRect(0, k, 64, 3); }
       }
+      for (let i = 0; i < 90; i++) { ctx.fillStyle = 'rgba(0, 0, 0, 0.12)'; ctx.fillRect(R(64), R(64), 1, 1); }
+      for (let i = 0; i < 60; i++) { ctx.fillStyle = 'rgba(255, 255, 255, 0.08)'; ctx.fillRect(R(64), R(64), 2, 1); }
       drawPattern(ctx, name, R, [r, g, b]);
       const t = new THREE.CanvasTexture(c);
       t.magFilter = THREE.NearestFilter;
@@ -719,6 +783,9 @@
       });
     }
     // Leaves sway a little in the wind (only for block instances)
+    materials.water.transparent = true;
+    materials.water.opacity = 0.6;
+    materials.water.depthWrite = false;
     materials.portal.transparent = true;
     materials.portal.opacity = 0.65;
     materials.endportal.transparent = true;
@@ -800,7 +867,11 @@
       const c = chunks.get(ck(Math.floor(x / CHUNK), Math.floor(z / CHUNK)));
       return c ? c.blocks.get(key(x, y, z)) : undefined;
     }
-    const solid = (x, y, z) => { const t = getBlock(x, y, z); return !!t && t !== 'portal' && t !== 'endportal' && t !== 'lava'; };
+    const solid = (x, y, z) => {
+      const t = getBlock(x, y, z);
+      if (t === 'door') return !doorOpenAt(x, y, z);
+      return !!t && t !== 'portal' && t !== 'endportal' && t !== 'lava' && t !== 'water' && !t.endsWith('_crop');
+    };
 
     function genChunk(cx, cz) {
       if (dim !== 'overworld') return finishChunk(cx, cz, genOther(cx, cz));
@@ -813,11 +884,43 @@
         const under = { plains: 'dirt', desert: 'sand', mountain: 'stone' }[biome];
         put(x, -7, z, 'bedrock');
         for (let y = -6; y <= top; y++) put(x, y, z, y === top ? surface : y >= top - 2 ? under : oreAt(x, y, z));
+        for (let y = top + 1; y <= 3 && biome !== 'mountain'; y++) put(x, y, z, 'water');
+      }
+      // Caves: carve winding tunnels underground (never up to the surface)
+      for (let lx = 0; lx < CHUNK; lx++) for (let lz = 0; lz < CHUNK; lz++) {
+        const x = cx * CHUNK + lx, z = cz * CHUNK + lz, surf = topAt(x, z);
+        for (let y = -5; y <= 8; y++) {
+          if (y > surf - 4) break;
+          const n = Math.sin(x * 0.19 + SEED) * Math.cos(z * 0.23 - y * 0.35) + Math.sin(y * 0.45 + x * 0.11 - z * 0.17 + SEED * 2);
+          if (n > 1.55) blocks.delete(key(x, y, z));
+        }
+      }
+      const spots = [];
+      const village = h2(cx * 1.7 + 3.1, cz * 2.3 + 0.7) < 0.12 && biomeAt(cx * CHUNK + 5, cz * CHUNK + 5) === 'plains' && topAt(cx * CHUNK + 5, cz * CHUNK + 5) >= 4;
+      if (village) {
+        const x0 = cx * CHUNK + 3, z0 = cz * CHUNK + 3;
+        let base = -99;
+        for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) base = Math.max(base, topAt(x0 + i, z0 + j));
+        for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
+          const x = x0 + i, z = z0 + j;
+          for (let y = topAt(x, z) + 1; y <= base; y++) put(x, y, z, 'dirt');
+          const wall = i === 0 || i === 4 || j === 0 || j === 4;
+          if (wall && !(i === 2 && j === 0)) for (let y = base + 1; y <= base + 3; y++) put(x, y, z, 'planks');
+          put(x, base + 4, z, 'brick');
+          if (((i === 0 || i === 4) && j === 2) || (j === 0 && (i === 1 || i === 3))) put(x, base + 2, z, 'glass');
+        }
+        put(x0 + 3, base + 1, z0 + 3, 'chest');
+        put(x0 + 1, base + 1, z0 + 1, 'table');
+        put(x0 + 3, base + 1, z0 + 1, 'bed');
+        put(x0 + 2, base + 1, z0, 'door');
+        put(x0 + 2, base + 2, z0, 'door');
+        put(x0 + 2, base + 3, z0, 'planks');
+        spots.push({ kind: 'villager', x: x0 + 2, z: z0 + 2 }, { kind: 'villager', x: x0 + 1, z: z0 + 3 }, { kind: 'golem', x: x0 + 6, z: z0 + 2 });
       }
       // Trees: roots sit 2+ blocks inside the chunk so their leaves stay in it
       for (let lx = 2; lx < CHUNK - 2; lx++) for (let lz = 2; lz < CHUNK - 2; lz++) {
         const x = cx * CHUNK + lx, z = cz * CHUNK + lz;
-        if (h2(x, z) > 0.03 || biomeAt(x, z) !== 'plains' || Math.hypot(x, z) < 6) continue;
+        if (h2(x, z) > 0.03 || biomeAt(x, z) !== 'plains' || Math.hypot(x, z) < 6 || village) continue;
         const base = topAt(x, z), h = 4 + Math.floor(h2(z, x) * 2);
         for (let y = base + 1; y <= base + h; y++) put(x, y, z, 'wood');
         for (let y = base + h - 1; y <= base + h + 1; y++) {
@@ -829,6 +932,7 @@
           }
         }
       }
+      if (village) villageSpots.set(ck(cx, cz), spots);
       // Re-apply the changes the player made here before
       const saved = savedEdits.get(dim + ck(cx, cz));
       if (saved) for (const e of saved.values()) {
@@ -839,6 +943,8 @@
     }
 
     function buildChunk(c) {
+      for (const p of c.doorPivots || []) scene.remove(p);
+      c.doorPivots = [];
       if (c.group) {
         scene.remove(c.group);
         c.group.children.forEach((m) => { if (m.dispose) m.dispose(); });
@@ -850,6 +956,8 @@
         for (let y = -7; y <= 17; y++) {
           const t = c.blocks.get(key(x, y, z));
           if (!t) continue;
+          if (t === 'door') { if (c.blocks.get(key(x, y - 1, z)) !== 'door') makeDoorPivot(c, x, y, z); continue; }
+          if (t.endsWith('_crop')) { makeCropMesh(c, x, y, z, t); continue; }
           if (solid(x + 1, y, z) && solid(x - 1, y, z) && solid(x, y + 1, z) && solid(x, y - 1, z) && solid(x, y, z + 1) && solid(x, y, z - 1)) continue;
           (types[t] = types[t] || []).push(x, y, z);
           if (t === 'grass' && !solid(x, y + 1, z)) tops.push(x, y, z);
@@ -918,6 +1026,7 @@
       const c = genChunk(cx, cz);
       chunks.set(ck(cx, cz), c);
       buildChunk(c);
+      spawnVillage(c);
       touch(cx * CHUNK + 1, cz * CHUNK + 1);
     }
 
@@ -926,6 +1035,8 @@
         scene.remove(c.group);
         c.group.children.forEach((m) => { if (m.dispose) m.dispose(); });
       }
+      unloadNpcs(c);
+      for (const p of c.doorPivots || []) scene.remove(p);
       chunks.delete(ck(c.cx, c.cz));
       dirty.delete(c);
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -991,15 +1102,43 @@
       return false;
     }
 
-    function damage(amount) {
+    function damage(amount, cause) {
       if (mode === 'creative') return;
       amount *= 1 - armorReduction();
       stats.health -= amount;
       if (amount >= 1) playSound('hurt');
-      if (stats.health <= 0) die();
+      if (stats.health <= 0) die(cause || 'something unknown');
     }
 
-    function die() {
+    function die(cause = 'something unknown') {
+      if (inventory.totem > 0 && cause !== 'falling out of the world') {
+        inventory.totem--;
+        stats.health = 10;
+        showToast('The totem saved you!');
+        renderHUD();
+        return;
+      }
+      if (state === 'dead') return;
+      state = 'dead';
+      if (document.pointerLockElement) document.exitPointerLock();
+      document.body.classList.remove('playing');
+      document.getElementById('deathCause').textContent = 'You died by ' + cause + '.';
+      document.getElementById('death').classList.remove('hidden');
+    }
+    function respawn() {
+      stats.health = 20;
+      stats.hunger = 20;
+      player.vy = 0;
+      if (dim !== 'overworld') changeDim('overworld', SPAWN.clone());
+      else player.pos.copy(SPAWN);
+      player.peakY = player.pos.y;
+      document.getElementById('death').classList.add('hidden');
+      document.body.classList.add('playing');
+      state = 'playing';
+      canvas.requestPointerLock();
+      renderHUD();
+    }
+    function dieOld() {
       if (dim !== 'overworld') changeDim('overworld', SPAWN.clone());
       stats.health = 20;
       stats.hunger = 20;
@@ -1028,11 +1167,16 @@
       const s = ((sprint ? SPRINT_SPEED : SPEED) * dt) / len;
       const dx = (-Math.sin(yaw) * mz + Math.cos(yaw) * mx) * s;
       const dz = (-Math.cos(yaw) * mz - Math.sin(yaw) * mx) * s;
-      if (!hits(p.x + dx, p.y, p.z)) p.x += dx;
-      if (!hits(p.x, p.y, p.z + dz)) p.z += dz;
+      const aw = autoWalk.t > 0;
+      if (aw) autoWalk.t -= dt;
+      const sx = aw ? autoWalk.dx * 3 * dt : dx, sz = aw ? autoWalk.dz * 3 * dt : dz;
+      if (!hits(p.x + sx, p.y, p.z)) p.x += sx;
+      if (!hits(p.x, p.y, p.z + sz)) p.z += sz;
 
       if (keys.Space && player.grounded) player.vy = JUMP_SPEED;
-      player.vy -= GRAVITY * dt;
+      const inWater = getBlock(Math.round(p.x), Math.round(p.y + 0.9), Math.round(p.z)) === 'water';
+      player.vy -= (inWater ? GRAVITY * 0.3 : GRAVITY) * dt;
+      if (inWater && keys.Space) player.vy = Math.min(player.vy + 18 * dt, 2.5);
       const ny = p.y + player.vy * dt;
       if (!hits(p.x, ny, p.z)) p.y = ny;
       else { p.y = player.vy < 0 ? lo(ny) + 0.5 : hi(ny + HEIGHT) - 0.5 - HEIGHT; player.vy = 0; }
@@ -1045,7 +1189,7 @@
         playSound('bounce');
       }
       if (!player.grounded) player.peakY = Math.max(player.peakY, p.y);
-      if (player.grounded && !wasGrounded && player.peakY - p.y > 3) damage((player.peakY - p.y - 3) * 2);
+      if (player.grounded && !wasGrounded && player.peakY - p.y > 3) damage((player.peakY - p.y - 3) * 2, 'a fall from a height');
       if (player.grounded) player.peakY = p.y;
       if (portalCool > 0) portalCool -= dt;
       else {
@@ -1053,15 +1197,16 @@
         if (pt === 'portal') enterPortal();
         else if (pt === 'endportal' && dim === 'nether') changeDim('end', END_ARRIVAL.clone());
       }
-      if (getBlock(Math.round(p.x), Math.round(p.y + 0.9), Math.round(p.z)) === 'lava') damage(4 * dt);
-      if (p.y < -20) die();
+      if (getBlock(Math.round(p.x), Math.round(p.y + 0.9), Math.round(p.z)) === 'lava') damage(4 * dt, 'lava');
+      if (p.y < -20) die('falling out of the world');
 
       const moving = mx !== 0 || mz !== 0;
       if (mode !== 'creative') stats.hunger = Math.max(0, stats.hunger - (sprint ? 0.1 : moving ? 0.03 : 0.012) * dt);
       if (stats.hunger > 12 && stats.health < 20) stats.health = Math.min(20, stats.health + 0.6 * dt);
-      if (stats.hunger === 0) damage(0.5 * dt);
+      if (stats.hunger === 0) damage(0.5 * dt, 'starvation');
 
       const walking = player.grounded && moving;
+      walkAmt += ((moving ? 1 : 0) - walkAmt) * Math.min(1, dt * 8);
       if (walking) bobT += dt * (sprint ? 14 : 9);
       const bob = walking ? Math.sin(bobT) * (sprint ? 0.07 : 0.045) : 0;
       camera.position.set(p.x, p.y + EYE + bob, p.z);
@@ -1071,6 +1216,204 @@
       camera.updateProjectionMatrix();
       sky.position.copy(camera.position);
     }
+
+    // ---------- Chests: 27 slots each, stacks of up to 64 ----------
+    const chestEl = document.getElementById('chestUI');
+    const chestGridEl = document.getElementById('chestGrid');
+    const chestInvEl = document.getElementById('chestInv');
+    const chestData = new Map();
+    let chestAt = null;
+    function chestSlots(k) {
+      if (!chestData.has(k)) chestData.set(k, Array(27).fill(null));
+      return chestData.get(k);
+    }
+    function renderChest() {
+      const slots = chestSlots(chestAt);
+      chestGridEl.innerHTML = slots.map((s, i) => slot(s ? s.n : null, `data-cs="${i}"`, s ? s.c : undefined)).join('');
+      chestInvEl.innerHTML = Array.from({ length: visibleSlots() }, (_, i) => slot(slotArr[i], `data-ci="${i}"`, slotArr[i] ? inventory[slotArr[i]] : undefined)).join('');
+    }
+    function openChest(x, y, z) {
+      if (state !== 'playing') return;
+      chestAt = key(x, y, z);
+      state = 'chest';
+      if (document.pointerLockElement) document.exitPointerLock();
+      renderChest();
+      chestEl.classList.remove('hidden');
+    }
+    function closeChest() {
+      if (state !== 'chest') return;
+      chestEl.classList.add('hidden');
+      chestAt = null;
+      state = 'playing';
+      canvas.requestPointerLock();
+      renderHUD();
+    }
+    // Breaking a chest gives you everything that was inside it
+    function dumpChest(x, y, z) {
+      const k = key(x, y, z);
+      const slots = chestData.get(k);
+      if (!slots) return;
+      for (const s of slots) if (s) inventory[s.n] = (inventory[s.n] || 0) + s.c;
+      chestData.delete(k);
+    }
+    chestEl.addEventListener('click', (e) => {
+      if (chestAt === null) return;
+      const slots = chestSlots(chestAt);
+      const cs = e.target.closest('[data-cs]'), ci = e.target.closest('[data-ci]');
+      if (cs) {
+        const i = Number(cs.dataset.cs), s = slots[i];
+        if (s) {
+          const take = Math.min(64 - (inventory[s.n] || 0), s.c);
+          if (take > 0) {
+            inventory[s.n] += take;
+            s.c -= take;
+            if (s.c <= 0) slots[i] = null;
+          } else showToast('Inventory stack is full');
+        }
+      } else if (ci) {
+        const name = slotArr[Number(ci.dataset.ci)];
+        if (name) {
+          const idx = slots.findIndex((s) => s && s.n === name && s.c < 64);
+          const free = idx >= 0 ? idx : slots.findIndex((s) => s === null);
+          if (free < 0) showToast('Chest is full');
+          else {
+            const cur = slots[free] ? slots[free].c : 0;
+            const put = Math.min(inventory[name], 64 - cur);
+            if (put > 0) { slots[free] = { n: name, c: cur + put }; inventory[name] -= put; }
+          }
+        }
+      }
+      renderChest();
+      renderHUD();
+    });
+    document.getElementById('chestDone').onclick = closeChest;
+
+    // ---------- Farming: plant, watch it grow in 3 stages, then harvest ----------
+    const CROPS = {
+      wheat_crop: { item: 'wheat', young: 0x8fbf4a, ripe: 0xd8b040, yield: 2 },
+      carrot_crop: { item: 'carrot', young: 0x5aa64a, ripe: 0xff8a2a, yield: 2 },
+      potato_crop: { item: 'potato', young: 0x6aa64a, ripe: 0x9a7a3a, yield: 2 }
+    };
+    const SEEDS = { wheat_seeds: 'wheat_crop', carrot: 'carrot_crop', potato: 'potato_crop' };
+    const cropData = new Map();     // key -> { x, y, z, type, t, stage }
+    const cropMeshes = new Map();   // key -> mesh
+    const GROW_SECONDS = 15;
+    function placeCropMesh(m, cd) {
+      const h = 0.2 + 0.25 * cd.stage;
+      m.scale.set(0.5, h, 0.5);
+      m.position.set(cd.x, cd.y - 0.5 + h / 2, cd.z);
+      m.material.color.setHex(cd.stage >= 3 ? CROPS[cd.type].ripe : CROPS[cd.type].young);
+    }
+    function makeCropMesh(c, x, y, z, type) {
+      const k = key(x, y, z);
+      if (!cropData.has(k)) cropData.set(k, { x, y, z, type, t: 0, stage: 0 });
+      const m = new THREE.Mesh(cubeGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }));
+      m.castShadow = true;
+      scene.add(m);
+      c.doorPivots = c.doorPivots || [];
+      c.doorPivots.push(m);
+      cropMeshes.set(k, m);
+      placeCropMesh(m, cropData.get(k));
+    }
+    function updateCrops(dt) {
+      for (const [k, cd] of cropData) {
+        if (getBlock(cd.x, cd.y, cd.z) !== cd.type) {
+          cropData.delete(k);
+          const m = cropMeshes.get(k);
+          if (m) { scene.remove(m); cropMeshes.delete(k); }
+          continue;
+        }
+        if (cd.stage < 3) {
+          cd.t += dt;
+          if (cd.t >= GROW_SECONDS) {
+            cd.t = 0;
+            cd.stage++;
+            const m = cropMeshes.get(k);
+            if (m) placeCropMesh(m, cd);
+          }
+        }
+      }
+    }
+    function plantSeed(item, hit, place) {
+      if (!hit || !place) return;
+      if (place[0] !== hit[0] || place[2] !== hit[2] || place[1] !== hit[1] + 1) { showToast('Face the top of grass or dirt to plant.'); return; }
+      const ground = getBlock(hit[0], hit[1], hit[2]);
+      if (ground !== 'grass' && ground !== 'dirt' && ground !== 'pinkdirt') { showToast('Plant on grass or dirt.'); return; }
+      if (getBlock(place[0], place[1], place[2])) { showToast('Something is already there.'); return; }
+      inventory[item]--;
+      applyBlock(place[0], place[1], place[2], SEEDS[item]);
+      cropData.set(key(place[0], place[1], place[2]), { x: place[0], y: place[1], z: place[2], type: SEEDS[item], t: 0, stage: 0 });
+      showToast('Planted!');
+    }
+    function harvestCrop(x, y, z) {
+      const cd = cropData.get(key(x, y, z));
+      const def = CROPS[getBlock(x, y, z)];
+      if (!cd || !def) return;
+      if (cd.stage < 3) { showToast('Not ready yet. Come back when it looks ripe.'); return; }
+      if (!canAdd(def.item)) { showToast('Inventory is full'); return; }
+      inventory[def.item] += def.yield;
+      cd.stage = 0;
+      cd.t = 0;
+      const m = cropMeshes.get(key(x, y, z));
+      if (m) placeCropMesh(m, cd);
+      showToast(`Harvested ${def.yield} ${def.item}`);
+      renderHUD();
+    }
+
+    // ---------- Villager trading ----------
+    const TRADES = [
+      { give: { emerald: 1 }, get: { bread: 4 }, label: '1 emerald for 4 bread' },
+      { give: { pork: 2 }, get: { emerald: 1 }, label: '2 pork for 1 emerald' },
+      { give: { coal: 4 }, get: { iron_ingot: 1 }, label: '4 coal for 1 iron ingot' },
+      { give: { emerald: 2 }, get: { golden_apple: 1 }, label: '2 emerald for 1 golden apple' },
+      { give: { leather: 2 }, get: { book: 1 }, label: '2 leather for 1 book' },
+      { give: { planks: 8 }, get: { emerald: 1 }, label: '8 planks for 1 emerald' }
+    ];
+    const tradeEl = document.getElementById('tradeUI');
+    const tradeListEl = document.getElementById('tradeList');
+    const tradeMsgEl = document.getElementById('tradeMsg');
+    function hitVillager() {
+      pickRay.setFromCamera(new THREE.Vector2(0, 0), camera);
+      pickRay.far = REACH;
+      const objs = [...npcs.filter((n) => n.kind === 'villager').map((n) => n.group), ...blockMeshes()];
+      const hit = pickRay.intersectObjects(objs, true)[0];
+      if (!hit) return null;
+      let o = hit.object;
+      while (o && !o.userData.npc) o = o.parent;
+      return o ? o.userData.npc : null;
+    }
+    function openTrade() {
+      if (state !== 'playing') return;
+      state = 'trade';
+      if (document.pointerLockElement) document.exitPointerLock();
+      tradeMsgEl.textContent = '';
+      tradeListEl.innerHTML = '';
+      TRADES.forEach((t, i) => {
+        const b = document.createElement('button');
+        b.className = 'mc-btn';
+        b.textContent = t.label;
+        b.onclick = () => doTrade(i);
+        tradeListEl.appendChild(b);
+      });
+      tradeEl.classList.remove('hidden');
+    }
+    function closeTrade() {
+      if (state !== 'trade') return;
+      tradeEl.classList.add('hidden');
+      state = 'playing';
+      canvas.requestPointerLock();
+      renderHUD();
+    }
+    function doTrade(i) {
+      const t = TRADES[i];
+      for (const k in t.give) if ((inventory[k] || 0) < t.give[k]) { tradeMsgEl.textContent = 'You need more ' + k + '.'; return; }
+      for (const k in t.get) if (!canAdd(k)) { tradeMsgEl.textContent = 'Your inventory is full.'; return; }
+      for (const k in t.give) inventory[k] -= t.give[k];
+      for (const k in t.get) inventory[k] = (inventory[k] || 0) + t.get[k];
+      tradeMsgEl.textContent = 'Traded!';
+      renderHUD();
+    }
+    document.getElementById('tradeDone').onclick = closeTrade;
 
     // ---------- Digging: hold the break button; blocks break when the progress is full ----------
     let digHeld = false, digging = null, digProg = 0;
@@ -1086,6 +1429,7 @@
       return 1;
     }
     function breakAt(x, y, z, type) {
+      if (type === 'chest') dumpChest(x, y, z);
       if (NEEDS_PICK.includes(type) && !inventory.wpick && !inventory.spick && !inventory.iron_pickaxe && !inventory.diamond_pickaxe) {
         showToast('Stone needs a pickaxe. Craft one first.');
         return;
@@ -1093,6 +1437,7 @@
       const drop = dropOf(type);
       if (!canAdd(drop)) { showToast('Inventory is full'); return; }
       inventory[drop]++;
+      if (type === 'grass' && Math.random() < 0.12) { inventory.wheat_seeds++; showToast('Found wheat seeds in the grass.'); }
       if (type === 'leaves' && Math.random() < 0.2) { inventory.apple++; showToast('An apple fell from the tree!'); }
       applyBlock(x, y, z, null);
       modEvent(modBreak, { type, x, y, z });
@@ -1100,7 +1445,19 @@
       playSound('dig');
       renderHUD();
     }
+    let digAmt = 0;
+    const ringCanvas = document.createElement('canvas');
+    ringCanvas.width = ringCanvas.height = 64;
+    const rctx = ringCanvas.getContext('2d');
+    rctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+    rctx.lineWidth = 5;
+    rctx.beginPath(); rctx.arc(32, 32, 27, 0, Math.PI * 2); rctx.stroke();
+    const digRing = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(ringCanvas), transparent: true, depthTest: false }));
+    digRing.visible = false;
+    scene.add(digRing);
     function updateDig(dt) {
+      digRing.visible = false;
+      digAmt += ((digHeld && digging ? 1 : 0) - digAmt) * Math.min(1, dt * 10);
       if (!digHeld || state !== 'playing') { digging = null; digProg = 0; return; }
       const t = aim();
       if (!t.hit) { digging = null; digProg = 0; return; }
@@ -1111,6 +1468,11 @@
       swing = Math.max(swing, 0.8);
       digProg += (dt * digSpeed(type)) / (HARDNESS[type] || 1.2);
       outline.material.opacity = 0.5 + 0.5 * Math.min(1, digProg);
+      digRing.visible = true;
+      digRing.position.set(x, y, z);
+      const ringSize = 1.3 - 0.9 * Math.min(1, digProg);
+      digRing.scale.set(ringSize, ringSize, 1);
+      digRing.material.opacity = 0.35 + 0.55 * Math.min(1, digProg);
       if (digProg >= 1) {
         digging = null;
         digProg = 0;
@@ -1133,13 +1495,20 @@
     function primaryUp() { digHeld = false; }
 
     // ---------- Aiming, breaking and placing ----------
+    let frameNo = 0, aimStamp = -1, aimVal = null;
     function aim() {
+      if (aimStamp === frameNo) return aimVal;
+      aimStamp = frameNo;
+      aimVal = aimRaw();
+      return aimVal;
+    }
+    function aimRaw() {
       const dx = -Math.sin(yaw) * Math.cos(pitch), dy = Math.sin(pitch), dz = -Math.cos(yaw) * Math.cos(pitch);
       const o = camera.position;
       let prev = null;
       for (let t = 0; t <= REACH; t += 0.02) {
         const cell = [Math.round(o.x + dx * t), Math.round(o.y + dy * t), Math.round(o.z + dz * t)];
-        if (solid(cell[0], cell[1], cell[2])) return { hit: cell, place: prev };
+        if (solid(cell[0], cell[1], cell[2]) || getBlock(cell[0], cell[1], cell[2]) === 'door' || (getBlock(cell[0], cell[1], cell[2]) || '').endsWith('_crop')) return { hit: cell, place: prev };
         prev = cell;
       }
       return { hit: null, place: null };
@@ -1172,12 +1541,21 @@
         applyBlock(x, y, z, null);
         modEvent(modBreak, { type, x, y, z });
         netSend({ t: 'block', x, y, z, type: null });
+      } else if (button === 2 && hitVillager()) {
+        openTrade();
+      } else if (button === 2 && target.hit && (getBlock(...target.hit) || '').endsWith('_crop')) {
+        harvestCrop(...target.hit);
+      } else if (button === 2 && target.hit && getBlock(...target.hit) === 'door') {
+        toggleDoor(...target.hit);
+      } else if (button === 2 && target.hit && getBlock(...target.hit) === 'chest') {
+        openChest(...target.hit);
       } else if (button === 2 && target.hit && getBlock(...target.hit) === 'table') {
         openCrafting(3);
       } else if (button === 2 && target.place) {
         const item = slotArr[selected];
         const [x, y, z] = target.place;
         if (slotArr[selected] === 'fire_starter') { lightPortal(x, y, z); renderHUD(); return; }
+        if (SEEDS[item]) { plantSeed(item, target.hit, target.place); renderHUD(); return; }
         if (FOOD[item]) {
           if (inventory[item] > 0 && stats.hunger < 20) {
             inventory[item]--;
@@ -1382,7 +1760,7 @@
       d.cool -= dt;
       const p = player.pos;
       if (d.cool <= 0 && mode === 'survival' && Math.hypot(p.x - g.position.x, p.z - g.position.z) < 2.5 && Math.abs(p.y - g.position.y) < 3) {
-        damage(3);
+        damage(3, 'the dragon');
         d.cool = 2.5;
       }
     }
@@ -1494,7 +1872,7 @@
         const dx = p.x - gp.x, dz = p.z - gp.z, dist = Math.hypot(dx, dz);
         z.group.rotation.y = Math.atan2(dx, dz);
         if (dist < 1.3) {
-          if (z.cool <= 0 && mode === 'survival') { damage(2); z.cool = 1.2; }
+          if (z.cool <= 0 && mode === 'survival') { damage(2, 'a zombie'); z.cool = 1.2; }
           continue;
         }
         if (dist > 18 || dist === 0) continue;
@@ -1537,8 +1915,9 @@
         } else {
           scene.remove(pig.group);
           pigs.splice(pigs.indexOf(pig), 1);
-          inventory.pork += 2;
-          showToast('Got 2 pork. Select it and right click to eat.');
+          if (ANIMAL_DROPS[pig.kind]) { for (const [n, c] of ANIMAL_DROPS[pig.kind]) inventory[n] = Math.min(64, (inventory[n] || 0) + c); }
+          else inventory.pork += 2;
+          showToast(ANIMAL_TEXT[pig.kind] || 'Got 2 pork. Select it and right click to eat.');
         }
       }
     }
@@ -1581,10 +1960,29 @@
     arm.position.y = -0.3;
     const held = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), materials.grass);
     held.position.set(0, -0.66, -0.12);
+    held.rotation.set(0.25, 0.7, 0);
+    const heldPlane = new THREE.PlaneGeometry(0.42, 0.42);
     hand.add(arm, held);
     hand.position.set(0.45, -0.45, -0.7);
     camera.add(hand);
     let swing = 0;
+    function applyHeldPose(s) {
+      const name = slotArr[selected] || '';
+      const tool = /sword|axe|pick|shovel|hoe|spear/.test(name);
+      const food = FOOD[name] !== undefined;
+      const block = !!name && !NOT_PLACEABLE.includes(name);
+      hand.position.z = -0.7;
+      if (tool) {
+        hand.rotation.x -= s * 1.1;          // big arc, like a swing
+        held.rotation.z = -0.6 * s;
+      } else if (food) {
+        held.position.y = -0.66 + 0.3 * Math.sin(s * Math.PI);   // lift to the mouth
+        held.position.z = -0.12 - 0.1 * s;
+        hand.rotation.x -= 0.1 * s;
+      } else if (block) {
+        hand.position.z = -0.7 - 0.2 * s;    // push forward to place
+      }
+    }
 
     // ---------- Multiplayer: other tabs of this browser ----------
     const net = { id: Math.random().toString(36).slice(2), name: 'Steve', chan: null, peers: new Map(), last: 0, host: false, conns: [], conn: null, room: '' };
@@ -1707,7 +2105,7 @@
       if (m.from === net.id) return;
       if (m.t === 'hello') {
         peerFor(m.from, m.name);
-        netSend({ t: 'sync', list: [...editLog.values()] });
+        netSend({ t: 'sync', seed: SEED, list: [...editLog.values()] });
       } else if (m.t === 'pos') {
         const peer = peerFor(m.from, m.name);
         peer.target.set(m.x, m.y, m.z);
@@ -1716,6 +2114,11 @@
       } else if (m.t === 'block') {
         applyBlock(m.x, m.y, m.z, m.type);
       } else if (m.t === 'sync') {
+        if (m.seed !== undefined && !net.host && m.seed !== SEED) {
+          SEED = m.seed;
+          changeDim('overworld', SPAWN.clone());
+          showToast('Joined the host world.');
+        }
         for (const e of m.list) applyBlock(e.x, e.y, e.z, e.type);
       } else if (m.t === 'bye') {
         const peer = net.peers.get(m.from);
@@ -1771,6 +2174,8 @@
     function renderHUD() {
       syncSlots();
       held.material = materials[slotArr[selected]] || materials.grass;
+      held.visible = !!slotArr[selected];
+      held.geometry = slotArr[selected] && NOT_PLACEABLE.includes(slotArr[selected]) ? heldPlane : cubeGeo;
       hotbarEl.innerHTML = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => {
         const name = slotArr[i];
         return `<div class="slot${i === selected ? ' selected' : ''}"><span class="num">${i + 1}</span>${name ? `<div class="swatch" style="background-image: url(${icons[name]})"></div><span class="count">${inventory[name]}</span>` : ''}</div>`;
@@ -1822,6 +2227,13 @@
       { out: 'bread', n: 1, need: { hay: 3 }, table: true },
       { out: 'fire_starter', n: 1, need: { iron_ingot: 1, coal: 1 }, table: true }
     ];
+    GEN_RECIPES.push(
+      { out: 'mace', n: 1, need: { iron_ingot: 2, gold_ingot: 2, stick: 1 }, table: true },
+      { out: 'enchanted_apple', n: 1, need: { golden_apple: 1, diamond: 1 }, table: true },
+      { out: 'totem', n: 1, need: { gold_ingot: 4, emerald: 2 }, table: true },
+      { out: 'potion', n: 1, need: { glass_bottle: 1, apple: 1 }, table: true }
+    );
+    GEN_DMG.mace = 5;
     RECIPES.push(...GEN_RECIPES);
     const craftEl = document.getElementById('crafting');
     const craftGridEl = document.getElementById('craftGrid');
@@ -2045,6 +2457,11 @@
     document.getElementById('quit').onclick = toTitle;
     document.getElementById('optBack').onclick = () => show(returnTo);
     document.getElementById('creditsBack').onclick = toTitle;
+    document.getElementById('respawnBtn').onclick = respawn;
+    document.getElementById('deathMenu').onclick = () => {
+      document.getElementById('death').classList.add('hidden');
+      toTitle();
+    };
     document.getElementById('sens').oninput = (e) => { sensitivity = e.target.value / 100; };
 
     // Avatar: a 3D blocky player with a face, on its own small renderer
@@ -2357,6 +2774,9 @@
       notify(text) { showToast(String(text)); },
       playing() { return state === 'playing'; },
       ground(x, z) { return groundY(x, z); },
+      count(name) { return inventory[name] || 0; },
+      dim() { return dim; },
+      win() { beatGame(); },
       setTransparent(name, o = 0.5) {
         const m = materials[name];
         if (m) { m.transparent = true; m.opacity = o; m.depthWrite = false; m.needsUpdate = true; }
@@ -2473,6 +2893,294 @@
       }
     }
 
+    // Doors: right click to swing one open or shut. Opening it walks you through.
+    const doorOpen = new Map();      // lower door cell -> open?
+    const doorPivots = new Map();    // lower door cell -> swinging pivot
+    const autoWalk = { t: 0, dx: 0, dz: 0 };
+    let walkAmt = 0;
+    function makeDoorPivot(c, x, y, z) {
+      const pivot = new THREE.Group();
+      pivot.position.set(x - 0.5, y - 0.5, z);
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 0.12), materials.door);
+      leaf.position.set(0.5, 0.5, 0);
+      leaf.castShadow = true;
+      pivot.add(leaf);
+      const k = key(x, y, z);
+      pivot.rotation.y = doorOpen.get(k) ? -Math.PI / 2 : 0;
+      scene.add(pivot);
+      c.doorPivots = c.doorPivots || [];
+      c.doorPivots.push(pivot);
+      doorPivots.set(k, pivot);
+    }
+    function lowerDoor(x, y, z) { return getBlock(x, y - 1, z) === 'door' ? y - 1 : y; }
+    function doorOpenAt(x, y, z) { return !!doorOpen.get(key(x, lowerDoor(x, y, z), z)); }
+    function toggleDoor(x, y, z) {
+      const low = lowerDoor(x, y, z);
+      const k = key(x, low, z);
+      const open = !doorOpen.get(k);
+      doorOpen.set(k, open);
+      if (open) {
+        const p = player.pos, dxw = x - p.x, dzw = z - p.z, d = Math.hypot(dxw, dzw);
+        if (d < 2.5 && d > 0.01) { autoWalk.t = 0.9; autoWalk.dx = dxw / d; autoWalk.dz = dzw / d; }
+      }
+    }
+    // The swing is smooth: the door eases toward its open or closed angle every frame
+    function updateDoors(dt) {
+      for (const [k, pivot] of doorPivots) {
+        const target = doorOpen.get(k) ? -Math.PI / 2 : 0;
+        pivot.rotation.y += (target - pivot.rotation.y) * Math.min(1, dt * 7);
+      }
+    }
+
+    // Animals: cows and chickens, plus what each one drops when defeated
+    const ANIMAL_DROPS = { sheep: [['wool_white', 3]], cow: [['leather', 2], ['pork', 1]], chicken: [['feather', 2]] };
+    const ANIMAL_TEXT = { sheep: 'Sheep sheared: 3 wool', cow: 'Cow: 2 leather and 1 pork', chicken: 'Chicken: 2 feathers' };
+    function spawnAnimal(kind, x, z) {
+      const group = new THREE.Group();
+      const part = (w, h, d, c, px, py, pz = 0) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: c }));
+        m.position.set(px, py, pz);
+        m.castShadow = true;
+        group.add(m);
+        return m;
+      };
+      if (kind === 'cow') {
+        const white = 0xf4f4f4, brown = 0x6a4228, pink = 0xe8a0a0, black = 0x1a1a1a;
+        part(1.0, 0.8, 0.55, white, 0, 0.9);                  // body: 0.5 to 1.3
+        part(0.42, 0.36, 0.3, brown, 0.22, 1.05, 0.12);       // spot
+        part(0.3, 0.3, 0.3, brown, -0.2, 0.75, -0.12);        // spot
+        part(0.36, 0.4, 0.3, white, 0, 1.12, 0.42);           // neck
+        part(0.48, 0.44, 0.44, white, 0, 1.3, 0.66);          // head: 1.08 to 1.52
+        part(0.26, 0.2, 0.08, pink, 0, 1.2, 0.9);             // snout
+        part(0.08, 0.08, 0.05, black, -0.14, 1.36, 0.9);      // eyes
+        part(0.08, 0.08, 0.05, black, 0.14, 1.36, 0.9);
+        part(0.08, 0.12, 0.08, 0xe8e0c0, -0.22, 1.56, 0.66);  // horns
+        part(0.08, 0.12, 0.08, 0xe8e0c0, 0.22, 1.56, 0.66);
+        for (const [lx, lz] of [[-0.34, -0.2], [0.34, -0.2], [-0.34, 0.2], [0.34, 0.2]]) part(0.2, 0.5, 0.2, brown, lx, 0.25, lz);  // legs: 0 to 0.5
+      } else {
+        const white = 0xffffff, comb = 0xd02020, beak = 0xf0b020;
+        part(0.42, 0.36, 0.36, white, 0, 0.5);                // body: 0.32 to 0.68
+        part(0.2, 0.26, 0.24, 0xe8e8e8, 0.22, 0.5);           // wing
+        part(0.22, 0.22, 0.22, white, 0, 0.8, 0.12);          // head: 0.69 to 0.91
+        part(0.1, 0.1, 0.1, comb, 0, 0.94, 0.12);             // comb
+        part(0.1, 0.07, 0.08, beak, 0, 0.8, 0.27);            // beak
+        part(0.05, 0.05, 0.04, 0x111111, -0.06, 0.84, 0.23);  // eyes
+        part(0.05, 0.05, 0.04, 0x111111, 0.06, 0.84, 0.23);
+        for (const lx of [-0.08, 0.08]) part(0.04, 0.32, 0.04, beak, lx, 0.16);  // legs: 0 to 0.32
+      }
+      group.position.set(x, topAt(Math.round(x), Math.round(z)) + 0.5, z);
+      scene.add(group);
+      const animal = { group, target: null, wait: Math.random() * 3, hp: kind === 'chicken' ? 2 : 4, kind };
+      group.userData.pig = animal;
+      pigs.push(animal);
+    }
+    function spawnAnimalOld(kind, x, z) {
+      const group = new THREE.Group();
+      const add = (w, h, d, c, px, py, pz) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: c }));
+        m.position.set(px, py, pz);
+        group.add(m);
+      };
+      if (kind === 'cow') {
+        add(1.0, 0.8, 0.55, 0xf4f4f4, 0, 0.9, 0);
+        add(0.4, 0.4, 0.4, 0x7a4a2a, 0.2, 0.95, 0.1);
+        add(0.45, 0.45, 0.4, 0xf4f4f4, 0, 1.25, 0.6);
+        add(0.18, 0.18, 0.12, 0xd0a0a0, 0, 1.15, 0.85);
+        for (const [lx, lz] of [[-0.35, -0.18], [0.35, -0.18], [-0.35, 0.18], [0.35, 0.18]]) add(0.18, 0.5, 0.18, 0x7a4a2a, lx, 0.25, lz);
+      } else {
+        add(0.42, 0.36, 0.36, 0xffffff, 0, 0.5, 0);
+        add(0.22, 0.22, 0.22, 0xffffff, 0, 0.8, 0.12);
+        add(0.1, 0.07, 0.08, 0xf0b020, 0, 0.76, 0.27);
+        for (const lx of [-0.08, 0.08]) add(0.04, 0.2, 0.04, 0xf0b020, lx, 0.1, 0);
+      }
+      group.position.set(x, topAt(Math.round(x), Math.round(z)) + 0.5, z);
+      scene.add(group);
+      const animal = { group, target: null, wait: Math.random() * 3, hp: kind === 'chicken' ? 2 : 4, kind };
+      group.userData.pig = animal;
+      pigs.push(animal);
+    }
+
+    // Sheep: hit one three times to get 3 wool
+    function spawnSheep(x, z) {
+      const group = new THREE.Group();
+      const wool = new THREE.MeshLambertMaterial({ color: 0xf0f0f0 });
+      const dark = new THREE.MeshLambertMaterial({ color: 0x3a3a3a });
+      const add = (w, h, d, mat, px, py, pz) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set(px, py, pz);
+        group.add(m);
+      };
+      add(0.9, 0.7, 0.5, wool, 0, 0.6, 0);
+      add(0.4, 0.4, 0.4, dark, 0, 0.9, 0.5);
+      for (const [lx, lz] of [[-0.3, -0.18], [0.3, -0.18], [-0.3, 0.18], [0.3, 0.18]]) add(0.16, 0.3, 0.16, dark, lx, 0.15, lz);
+      group.position.set(x, topAt(Math.round(x), Math.round(z)) + 0.5, z);
+      scene.add(group);
+      const sheep = { group, target: null, wait: Math.random() * 3, hp: 3, kind: 'sheep' };
+      group.userData.pig = sheep;
+      pigs.push(sheep);
+    }
+
+    // Villages: villagers wander near their houses; iron golems guard them and remove zombies nearby
+    const villageSpots = new Map();
+    const npcs = [];
+    let villagerFaceTexture = null;
+    function getVillagerFace() {
+      if (villagerFaceTexture) return villagerFaceTexture;
+      const c = document.createElement('canvas');
+      c.width = c.height = 8;
+      const g = c.getContext('2d');
+      g.fillStyle = '#d8a878'; g.fillRect(0, 0, 8, 8);
+      g.fillStyle = '#6a4a2a'; g.fillRect(0, 0, 8, 1);
+      g.fillStyle = '#ffffff'; g.fillRect(2, 3, 2, 2); g.fillRect(5, 3, 2, 2);
+      g.fillStyle = '#2a1a0a'; g.fillRect(3, 3, 1, 2); g.fillRect(6, 3, 1, 2);
+      g.fillStyle = '#b07050'; g.fillRect(3, 5, 2, 1); g.fillRect(4, 4, 1, 1);
+      villagerFaceTexture = new THREE.CanvasTexture(c);
+      villagerFaceTexture.magFilter = THREE.NearestFilter;
+      return villagerFaceTexture;
+    }
+    function makeNpc(kind, x, z) {
+      const group = new THREE.Group();
+      const part = (w, h, d, mat, px, py, pz = 0) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set(px, py, pz);
+        m.castShadow = true;
+        group.add(m);
+        return m;
+      };
+      if (kind === 'golem') {
+        const iron = materials.iron_block;
+        const dark = new THREE.MeshLambertMaterial({ color: 0x2a2a2a });
+        part(1.1, 1.3, 0.7, iron, 0, 1.7);                 // torso: 1.05 to 2.35
+        part(0.36, 1.3, 0.36, iron, -0.74, 1.7);           // arms
+        part(0.36, 1.3, 0.36, iron, 0.74, 1.7);
+        part(0.44, 1.1, 0.44, iron, -0.3, 0.55);           // legs: 0 to 1.1
+        part(0.44, 1.1, 0.44, iron, 0.3, 0.55);
+        part(0.6, 0.55, 0.6, iron, 0, 2.6);                // head: 2.32 to 2.88
+        part(0.1, 0.1, 0.05, dark, -0.14, 2.62, 0.32);     // eyes
+        part(0.1, 0.1, 0.05, dark, 0.14, 2.62, 0.32);
+      } else {
+        const robe = materials.wood;
+        const skin = new THREE.MeshLambertMaterial({ color: 0xd8a878 });
+        const hair = new THREE.MeshLambertMaterial({ color: 0x6a4a2a });
+        const belt = new THREE.MeshLambertMaterial({ color: 0x3a2412 });
+        const hat = new THREE.MeshLambertMaterial({ color: 0x4a2f1a });
+        const legs = new THREE.MeshLambertMaterial({ color: 0x3a2a1a });
+        part(0.62, 0.8, 0.42, robe, 0, 0.95);              // robe: 0.55 to 1.35
+        part(0.64, 0.1, 0.44, belt, 0, 0.6);
+        part(0.14, 0.62, 0.14, robe, -0.42, 0.95);         // arms
+        part(0.14, 0.62, 0.14, robe, 0.42, 0.95);
+        part(0.14, 0.6, 0.14, legs, -0.14, 0.3);           // legs: 0 to 0.6
+        part(0.14, 0.6, 0.14, legs, 0.14, 0.3);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), [skin, skin, hair, skin, new THREE.MeshLambertMaterial({ map: getVillagerFace() }), skin]);
+        head.position.set(0, 1.6, 0);                      // head: 1.37 to 1.83
+        head.castShadow = true;
+        group.add(head);
+        part(0.7, 0.08, 0.7, hat, 0, 1.87);                // hat brim
+        part(0.42, 0.28, 0.42, hat, 0, 2.02);              // hat top
+      }
+      scene.add(group);
+      return { group, kind, hx: x, hz: z, target: null, wait: Math.random() * 3 };
+    }
+    function makeNpcV2(kind, x, z) {
+      const group = new THREE.Group();
+      const add = (w, h, d, mat, px, py) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set(px, py, 0);
+        m.castShadow = true;
+        group.add(m);
+        return m;
+      };
+      if (kind === 'golem') {
+        const iron = materials.iron_block;
+        const dark = new THREE.MeshLambertMaterial({ color: 0x2a2a2a });
+        add(1.1, 1.3, 0.7, iron, 0, 1.7);
+        add(0.38, 1.25, 0.38, iron, -0.78, 1.6);
+        add(0.38, 1.25, 0.38, iron, 0.78, 1.6);
+        add(0.45, 0.9, 0.45, iron, -0.3, 0.45);
+        add(0.45, 0.9, 0.45, iron, 0.3, 0.45);
+        add(0.62, 0.55, 0.6, iron, 0, 2.85);
+        add(0.1, 0.1, 0.05, dark, -0.14, 2.9).position.z = 0.32;
+        add(0.1, 0.1, 0.05, dark, 0.14, 2.9).position.z = 0.32;
+      } else {
+        const robe = materials.wood;
+        const skin = new THREE.MeshLambertMaterial({ color: 0xd8a878 });
+        const hair = new THREE.MeshLambertMaterial({ color: 0x6a4a2a });
+        const belt = new THREE.MeshLambertMaterial({ color: 0x3a2412 });
+        const hat = new THREE.MeshLambertMaterial({ color: 0x4a2f1a });
+        const legs = new THREE.MeshLambertMaterial({ color: 0x3a2a1a });
+        add(0.62, 0.7, 0.42, robe, 0, 0.95);
+        add(0.64, 0.1, 0.44, belt, 0, 0.6);
+        add(0.14, 0.62, 0.14, robe, -0.42, 0.95);
+        add(0.14, 0.62, 0.14, robe, 0.42, 0.95);
+        add(0.14, 0.3, 0.14, legs, -0.14, 0.15);
+        add(0.14, 0.3, 0.14, legs, 0.14, 0.15);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), [skin, skin, hair, skin, new THREE.MeshLambertMaterial({ map: getVillagerFace() }), skin]);
+        head.position.set(0, 1.58, 0);
+        group.add(head);
+        add(0.7, 0.08, 0.7, hat, 0, 1.9);
+        add(0.42, 0.28, 0.42, hat, 0, 2.06);
+      }
+      scene.add(group);
+      return { group, kind, hx: x, hz: z, target: null, wait: Math.random() * 3 };
+    }
+    function makeNpcOld(kind, x, z) {
+      const group = new THREE.Group();
+      const add = (w, h, d, c, px, py) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: c }));
+        m.position.set(px, py, 0);
+        group.add(m);
+      };
+      if (kind === 'golem') {
+        add(1.0, 1.2, 0.6, 0xd8d8d8, 0, 1.6);
+        add(0.35, 1.1, 0.35, 0xd8d8d8, -0.7, 1.6);
+        add(0.35, 1.1, 0.35, 0xd8d8d8, 0.7, 1.6);
+        add(0.45, 0.45, 0.45, 0xd8d8d8, 0, 2.8);
+      } else {
+        add(0.5, 0.8, 0.35, 0x7a5530, 0, 1.0);
+        add(0.4, 0.4, 0.4, 0xe0b48a, 0, 1.6);
+        add(0.42, 0.18, 0.42, 0x3a3a3a, 0, 1.8);
+      }
+      scene.add(group);
+      return { group, kind, hx: x, hz: z, target: null, wait: Math.random() * 3 };
+    }
+    function spawnVillage(c) {
+      if (dim !== 'overworld') return;
+      const spots = villageSpots.get(ck(c.cx, c.cz));
+      if (!spots) return;
+      c.npcs = spots.map((s) => { const n = makeNpc(s.kind, s.x, s.z); n.group.userData.npc = n; npcs.push(n); return n; });
+    }
+    function unloadNpcs(c) {
+      for (const n of c.npcs || []) { scene.remove(n.group); npcs.splice(npcs.indexOf(n), 1); }
+      c.npcs = [];
+    }
+    function updateNpcs(dt) {
+      for (const n of npcs) {
+        const g = n.group;
+        if (n.kind === 'golem') {
+          for (const z of [...zombies]) {
+            if (Math.hypot(z.group.position.x - g.position.x, z.group.position.z - g.position.z) < 3) removeZombie(z);
+          }
+        } else {
+          n.wait -= dt;
+          if (n.wait <= 0 && !n.target) {
+            n.target = { x: n.hx + (Math.random() - 0.5) * 5, z: n.hz + (Math.random() - 0.5) * 5 };
+            n.wait = 4 + Math.random() * 4;
+          }
+          if (n.target) {
+            const dx = n.target.x - g.position.x, dz = n.target.z - g.position.z, d = Math.hypot(dx, dz);
+            if (d < 0.15) n.target = null;
+            else {
+              const s = Math.min(d, 0.8 * dt);
+              g.position.x += (dx / d) * s;
+              g.position.z += (dz / d) * s;
+              g.rotation.y = Math.atan2(dx, dz);
+            }
+          }
+        }
+        g.position.y = groundY(Math.round(g.position.x), Math.round(g.position.z)) + 0.5;
+      }
+    }
+
     // Monsters: a tall, thin creature. It stays where a mod puts it until activated, then walks to you and attacks.
     const monsters = [];
     function makeMonster(opts) {
@@ -2516,7 +3224,7 @@
             g.position.z += (dz / dist) * step;
           }
           m.cool -= dt;
-          if (dist < 1.6 && m.cool <= 0) { damage(m.damage); m.cool = 1.0; }
+          if (dist < 1.6 && m.cool <= 0) { damage(m.damage, 'Verity'); m.cool = 1.0; }
         }
         g.position.y = groundY(Math.round(g.position.x), Math.round(g.position.z)) + 0.5;
         g.visible = state !== 'title';
@@ -2677,6 +3385,8 @@ GB.onBreak((g, info) => { if (info.type === 'stone') g.notify('Nice, stone!'); }
         if (state === 'playing') pauseGame();
         else if (state === 'paused') startGame();
         else if (state === 'ui') closeCrafting();
+        else if (state === 'chest') closeChest();
+        else if (state === 'trade') closeTrade();
         return;
       }
       if (state !== 'playing') return;
@@ -2714,6 +3424,7 @@ GB.onBreak((g, info) => { if (info.type === 'stone') g.notify('Nice, stone!'); }
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
       grassTime.value = now / 1000;
+      frameNo++;
       frameTimes.push(dt * 1000);
       if (frameTimes.length > 120) frameTimes.shift();
       fpsFrames++;
@@ -2730,6 +3441,7 @@ GB.onBreak((g, info) => { if (info.type === 'stone') g.notify('Nice, stone!'); }
       modTick(dt);
       updateOrbs(dt);
       updateMonsters(dt);
+      updateNpcs(dt);
       if (state === 'playing') {
         update(dt);
         updateSpawns(dt);
@@ -2745,9 +3457,25 @@ GB.onBreak((g, info) => { if (info.type === 'stone') g.notify('Nice, stone!'); }
       updateDragon(dt);
       const target = state === 'playing' ? aim() : { hit: null };
       outline.visible = !!target.hit;
+      const hintEl = document.getElementById('hint');
+      if (target.hit && getBlock(...target.hit) === 'door' && state === 'playing') {
+        hintEl.textContent = doorOpenAt(...target.hit) ? 'RIGHT CLICK TO CLOSE THE DOOR' : 'RIGHT CLICK TO OPEN THE DOOR';
+        hintEl.classList.remove('hidden');
+      } else hintEl.classList.add('hidden');
+      updateDoors(dt);
+      updateCrops(dt);
       if (target.hit) outline.position.set(...target.hit);
       swing = Math.max(0, swing - dt * 4);
-      hand.rotation.x = -swing * 1.2;
+      const tt = performance.now() / 1000;
+      hand.rotation.x = -(swing * swing) * 1.4 + Math.sin(tt * 2) * 0.03 + walkAmt * Math.sin(bobT) * 0.12;
+      hand.rotation.z = walkAmt * Math.cos(bobT) * 0.06 + Math.sin(tt * 1.3) * 0.02;
+      held.position.set(0, -0.66, -0.12);
+      held.rotation.z = 0;
+      applyHeldPose(swing);
+      if (digAmt > 0.01) {
+        hand.rotation.x -= digAmt * (0.6 + 0.4 * Math.sin(performance.now() / 90));
+        hand.rotation.z += digAmt * 0.15 * Math.sin(performance.now() / 180);
+      }
       hand.visible = state === 'playing' && showHand;
       body.visible = false;
       netTick(dt);
@@ -2768,6 +3496,9 @@ GB.onBreak((g, info) => { if (info.type === 'stone') g.notify('Nice, stone!'); }
     for (let i = 0; i < 8; i++) {
       const a = Math.random() * Math.PI * 2, r = 8 + Math.random() * 22;
       spawnPig(Math.cos(a) * r, Math.sin(a) * r);
+      if (i < 5) spawnSheep(Math.cos(a) * r + 5, Math.sin(a) * r + 5);
+      if (i < 4) spawnAnimal('cow', Math.cos(a) * r - 5, Math.sin(a) * r - 5);
+      if (i >= 4) spawnAnimal('chicken', Math.cos(a) * r - 3, Math.sin(a) * r + 6);
     }
     renderHUD();
     renderCrafting();
