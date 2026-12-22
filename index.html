@@ -73,6 +73,18 @@
   .platformRow button { width: 180px; height: 200px; display: flex; flex-direction: column; align-items: center;
     justify-content: center; gap: 18px; font-size: 13px; }
   .platformRow img { width: 80px; height: 80px; image-rendering: pixelated; }
+  #touch { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+  #touch .tbtn { position: fixed; width: 84px; height: 84px; padding: 0; pointer-events: auto; touch-action: none;
+    font: 10px 'Press Start 2P', monospace; color: #fff; background: #7a7a7a; border: 4px solid #000;
+    box-shadow: inset 4px 4px 0 #b5b5b5, inset -4px -4px 0 #555; text-shadow: 2px 2px 0 #000; }
+  #touch .tbtn:active { background: #5fae3a; }
+  #stick { position: fixed; left: 28px; bottom: 28px; width: 140px; height: 140px; box-sizing: border-box;
+    border: 4px solid #000; background: rgba(0,0,0,0.3); pointer-events: auto; touch-action: none; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; box-sizing: border-box;
+    transform: translate(-50%, -50%); background: #ddd; border: 3px solid #000; }
+  #touchLook { position: fixed; right: 0; top: 0; width: 55%; height: 100%; pointer-events: auto; touch-action: none; }
+  body.mobile #hotbar { top: 10px; bottom: auto; transform: translateX(-50%) scale(0.6); transform-origin: top center; }
+  body.mobile #hud { bottom: 150px; }
 </style>
 </head>
 <body>
@@ -160,6 +172,16 @@
   </div>
 </div>
 <div id="crosshair" class="hidden"></div>
+<div id="touch" class="hidden">
+  <div id="touchLook"></div>
+  <div id="stick"><div id="knob"></div></div>
+  <button class="tbtn" id="tRun" style="left:28px;bottom:190px">RUN</button>
+  <button class="tbtn" id="tJump" style="right:28px;bottom:190px">JUMP</button>
+  <button class="tbtn" id="tBreak" style="right:126px;bottom:96px">BREAK</button>
+  <button class="tbtn" id="tPlace" style="right:28px;bottom:96px">PLACE</button>
+  <button class="tbtn" id="tInv" style="right:126px;top:20px">BAG</button>
+  <button class="tbtn" id="tMenu" style="right:20px;top:20px">MENU</button>
+</div>
 <div id="mineRing"></div>
 <div id="toast"></div>
 <div id="hud" class="hidden">
@@ -643,18 +665,21 @@ function showToast(msg) {
 // Water physics: you slow down, float at the surface, swim up with Space and dive with Shift
 let swimming = false, submerged = false;
 let health = 10, hunger = 10, stamina = 10, lavaCool = 0, sprintingNow = false;
+// Analog movement from the touch stick or gamepad stick, and sprint from RUN or stick click
+const pad = { mx: 0, my: 0, sprint: false };
+const clamp1 = v => Math.max(-1, Math.min(1, v));
 function update(dt) {
   const fx = Math.floor(P.x), fz = Math.floor(P.z);
   swimming = getType(fx, Math.floor(P.y + 0.9), fz) === 'water';   // body is in water
   submerged = getType(fx, Math.floor(P.y + 1.6), fz) === 'water';  // head is under water
-  const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
-  const s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+  const f = clamp1((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + pad.my);
+  const s = clamp1((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + pad.mx);
   const sn = Math.sin(P.yaw), cs = Math.cos(P.yaw);
   let mx = -sn * f + cs * s;
   let mz = -cs * f - sn * s;
   const len = Math.hypot(mx, mz);
   if (len > 0) { mx /= len; mz /= len; }
-  const wantSprint = keys.ShiftLeft && !swimming && f !== 0 && stamina > 0;
+  const wantSprint = (keys.ShiftLeft || pad.sprint) && !swimming && f !== 0 && stamina > 0;
   sprintingNow = wantSprint;
   if (wantSprint) stamina = Math.max(0, stamina - dt * 2.5);
   else stamina = Math.min(10, stamina + dt * 1.5);
@@ -964,6 +989,7 @@ function showScreen(name) {
   crosshair.classList.add('hidden');
   document.getElementById('hotbar').classList.add('hidden');
   document.getElementById('hud').classList.add('hidden');
+  document.getElementById('touch').classList.add('hidden');
   document.getElementById('inventory').classList.add('hidden');
   invOpen = false;
 }
@@ -982,6 +1008,7 @@ function startGame() {
   crosshair.classList.remove('hidden');
   document.getElementById('hotbar').classList.remove('hidden');
   document.getElementById('hud').classList.remove('hidden');
+  if (platform === 'mobile') document.getElementById('touch').classList.remove('hidden');
   tryLock();
 }
 function openPause() {
@@ -1017,7 +1044,7 @@ document.querySelector('#btn-controller img').src = iconURL(g => {
   g.fillStyle = '#d62828'; g.fillRect(11, 7, 1, 1); g.fillRect(12, 8, 1, 1);
 });
 document.getElementById('btn-pc').addEventListener('click', () => { platform = 'pc'; showScreen('main'); });
-document.getElementById('btn-mobile').addEventListener('click', () => { platform = 'mobile'; showScreen('main'); });
+document.getElementById('btn-mobile').addEventListener('click', () => { platform = 'mobile'; document.body.classList.add('mobile'); showScreen('main'); });
 document.getElementById('btn-controller').addEventListener('click', () => { platform = 'controller'; showScreen('main'); });
 document.getElementById('btn-play').addEventListener('click', startGame);
 document.getElementById('btn-resume').addEventListener('click', startGame);
@@ -1202,7 +1229,7 @@ document.addEventListener('mousemove', e => {
   P.pitch = Math.max(-1.5707, Math.min(1.5707, P.pitch - e.movementY * 0.002 * SENS));
 });
 document.addEventListener('mousedown', e => {
-  if (!playing) return;
+  if (!playing || platform === 'mobile') return;
   if (!locked) dragging = true;
   swing = 1;
   mining = true;
@@ -1284,6 +1311,117 @@ function updateMining(dt, target) {
   mineRing.style.transform = 'scale(' + (1 - mineProgress * 0.75) + ')';
 }
 
+// Place the selected block at the target (used by the PLACE button and the gamepad)
+function placeBlock() {
+  const r = raycast();
+  if (!r || !r.prev || overlapsPlayer(r.prev)) return;
+  const t = SLOTS[selected];
+  if (BLOCK_ITEMS.has(t) && inv[t] > 0 && addBlock(r.prev[0], r.prev[1], r.prev[2], t)) { inv[t]--; refreshUI(); }
+}
+
+// Mobile: stick to move, drag the right side to look, buttons for the rest
+const stickEl = document.getElementById('stick'), knobEl = document.getElementById('knob');
+let stickId = null, stickX0 = 0, stickY0 = 0;
+function moveStick(e) {
+  const dx = e.clientX - stickX0, dy = e.clientY - stickY0;
+  const R = 50, len = Math.hypot(dx, dy), k = len > R ? R / len : 1;
+  const x = dx * k, y = dy * k;
+  knobEl.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+  pad.mx = x / R;
+  pad.my = -y / R;
+}
+stickEl.addEventListener('pointerdown', e => {
+  stickId = e.pointerId;
+  stickEl.setPointerCapture(e.pointerId);
+  const r = stickEl.getBoundingClientRect();
+  stickX0 = r.left + r.width / 2;
+  stickY0 = r.top + r.height / 2;
+  moveStick(e);
+});
+stickEl.addEventListener('pointermove', e => { if (e.pointerId === stickId) moveStick(e); });
+const endStick = e => {
+  if (e.pointerId !== stickId) return;
+  stickId = null;
+  pad.mx = 0; pad.my = 0;
+  knobEl.style.transform = 'translate(-50%, -50%)';
+};
+stickEl.addEventListener('pointerup', endStick);
+stickEl.addEventListener('pointercancel', endStick);
+
+const lookEl = document.getElementById('touchLook');
+let lookId = null, lookX = 0, lookY = 0;
+lookEl.addEventListener('pointerdown', e => { lookId = e.pointerId; lookX = e.clientX; lookY = e.clientY; lookEl.setPointerCapture(e.pointerId); });
+lookEl.addEventListener('pointermove', e => {
+  if (e.pointerId !== lookId || !playing) return;
+  P.yaw -= (e.clientX - lookX) * 0.005 * SENS;
+  P.pitch = Math.max(-1.5707, Math.min(1.5707, P.pitch - (e.clientY - lookY) * 0.005 * SENS));
+  lookX = e.clientX; lookY = e.clientY;
+});
+const endLook = e => { if (e.pointerId === lookId) lookId = null; };
+lookEl.addEventListener('pointerup', endLook);
+lookEl.addEventListener('pointercancel', endLook);
+
+// Hold buttons: jump, sprint and break stay on while the finger is down
+function holdBtn(id, down, up) {
+  const el = document.getElementById(id);
+  el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); down(); });
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+}
+holdBtn('tJump', () => { keys.Space = true; }, () => { keys.Space = false; });
+holdBtn('tRun', () => { pad.sprint = true; }, () => { pad.sprint = false; });
+holdBtn('tBreak', () => { mining = true; swing = 1; }, () => { mining = false; });
+document.getElementById('tPlace').addEventListener('pointerdown', e => { e.preventDefault(); swing = 1; if (playing) placeBlock(); });
+document.getElementById('tInv').addEventListener('pointerdown', () => { if (invOpen) closeInv(); else openInv(); });
+document.getElementById('tMenu').addEventListener('pointerdown', () => { if (playing) openPause(); });
+document.querySelectorAll('#hotbar .slot').forEach((el, i) => {
+  el.addEventListener('pointerdown', () => { selected = i; refreshUI(); });
+});
+
+// Gamepad: left stick moves, right stick looks, A jumps, RT breaks, LT places, bumpers change slots,
+// Start pauses. In menus the D-pad moves the focus, A presses it.
+let padJumpOn = false, padBreakOn = false;
+const padPrev = [];
+function pollGamepad(dt) {
+  let gp = null;
+  try { gp = navigator.getGamepads ? navigator.getGamepads()[0] : null; } catch (err) { return; }
+  if (!gp) return;
+  const dz = v => (Math.abs(v) < 0.15 ? 0 : v);
+  const btn = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
+  const press = i => { const now = btn(i), was = padPrev[i]; padPrev[i] = now; return now && !was; };
+  const axis = i => dz(gp.axes[i] || 0);
+
+  pad.mx = axis(0);
+  pad.my = -axis(1);
+  pad.sprint = btn(10);
+  if (playing) {
+    P.yaw -= axis(2) * dt * 2.5 * SENS;
+    P.pitch = Math.max(-1.5707, Math.min(1.5707, P.pitch - axis(3) * dt * 2.5 * SENS));
+    if (btn(0) && !padJumpOn) { keys.Space = true; padJumpOn = true; }
+    else if (!btn(0) && padJumpOn) { keys.Space = false; padJumpOn = false; }
+    if (btn(7)) { mining = true; swing = 1; padBreakOn = true; }
+    else if (padBreakOn) { mining = false; padBreakOn = false; }
+    if (press(6)) { swing = 1; placeBlock(); }
+    if (press(5)) { selected = (selected + 1) % SLOTS.length; refreshUI(); }
+    if (press(4)) { selected = (selected - 1 + SLOTS.length) % SLOTS.length; refreshUI(); }
+    if (press(3)) { if (invOpen) closeInv(); else openInv(); }
+    if (press(1) && invOpen) closeInv();
+    if (press(9)) openPause();
+  } else {
+    const panel = document.querySelector('#menu .panel:not(.hidden)');
+    if (!panel) return;
+    const buttons = [...panel.querySelectorAll('button')];
+    if (!buttons.length) return;
+    let idx = buttons.indexOf(document.activeElement);
+    if (press(13)) idx = (idx + 1 + buttons.length) % buttons.length;
+    if (press(12)) idx = (idx - 1 + buttons.length) % buttons.length;
+    if (idx < 0) idx = 0;
+    if (press(12) || press(13) || document.activeElement !== buttons[idx]) buttons[idx].focus();
+    if (press(0)) buttons[idx].click();
+    if (press(9) && currentScreen === 'pause') startGame();
+  }
+}
+
 // ---------- Loop ----------
 updateChunks();
 respawn();
@@ -1295,6 +1433,7 @@ function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
   highlight.visible = false;
+  pollGamepad(dt);
   if (playing) {
     update(dt);
     updateChunks();
